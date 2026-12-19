@@ -2,7 +2,7 @@
 
 > **Status: pre-release. Do not rely on it to protect a computer.**
 >
-> - **Tested:** about 1,900 unit tests on Windows, using synthetic data; 5 are skipped there (they need POSIX file semantics).
+> - **Tested:** about 1,900 unit tests, run on Windows and Ubuntu with Python 3.11, 3.12 and 3.13, using synthetic data. Tests that need the other system, or files that are not published here, are skipped: about 40 on Windows and 470 on Ubuntu.
 > - **Run in one Windows 11 test virtual machine:** the installer, update and uninstaller; the service with the Security, Defender, installer and Code Integrity logs; the panel; the notifier; eleven of the 39 controls, each applied and rolled back (LLMNR, process-creation auditing, one attack surface reduction rule, three Defender preferences, the trusted folder, VBS, memory integrity, LSA protection, the App Control audit policy); one `defender-restore`. That is one machine and one Windows version, not proof for yours.
 > - **Not run on real Windows by wardbook:** the other 28 controls through the whole apply and rollback, the scheduled backup and scanner jobs, and checkpoint delivery between two machines. Many Windows behaviours it relies on are still marked UNVERIFIED.
 > - **Report-only:** alerts, App Control audit mode and the outbound allow-list in learning mode. They observe and propose; they block nothing. Real blocking is not built.
