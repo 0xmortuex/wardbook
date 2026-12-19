@@ -1,5 +1,5 @@
 {
-  "commit_time_utc": "2026-12-19T13:20:32Z",
+  "commit_time_utc": "2026-12-19T13:47:38Z",
   "files": [
     {
       "bytes": 88,
@@ -277,9 +277,9 @@
       "sha256": "7e548bb02f8f0414d44f3fd63186cd8e17734b090ffefebf12df70468b564a11"
     },
     {
-      "bytes": 166721,
+      "bytes": 167271,
       "path": "tests/test_event_adapters.py",
-      "sha256": "18cbd4d588b0dad92e93d85cb6c79fbeccbc5aee8debb692db0742132c987903"
+      "sha256": "85d38a7b417d8acd95f00fd60aa477c92c5d836b33e8cdf846a3f3e6ac00e94d"
     },
     {
       "bytes": 34896,
@@ -312,9 +312,9 @@
       "sha256": "5fec68b398790711d0082d49ced9c8b33555e51a35c2e222360ce46493f79ca7"
     },
     {
-      "bytes": 64426,
+      "bytes": 64547,
       "path": "tests/test_notifier.py",
-      "sha256": "6384105e0c1f554d02d2eedc7a01fe7c597ed5470e749a300b9d0489a246a097"
+      "sha256": "d7c10bcee137c0f1f6fb35b6d473f3ff8470a04fbee1792185bb1599959e87c7"
     },
     {
       "bytes": 32240,
@@ -578,5 +578,5 @@
     }
   ],
   "modified_since_commit": [],
-  "source_commit": "e6d4047f7001e937e96b88d8b3db195d5782b483"
+  "source_commit": "6d23fba1d583d7c1c2f6adcc36899687a8dc0452"
 }

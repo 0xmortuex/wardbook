@@ -354,7 +354,9 @@ class Rules(unittest.TestCase):
         on Windows is the protected list OWNER RIGHTS, SYSTEM and Administrators, full control, inherited by files
         and folders (as Manage-WardbookService.ps1 records). Its owner is this account, which is not a writer; in an
         elevated process it is Administrators, who are."""
-        from tests.test_journal_folders import account
+        from tests.test_journal_folders import NO_PYTHON_LIST, account, python_protects_0o700
+        if not python_protects_0o700():
+            self.skipTest(NO_PYTHON_LIST)
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tempfile.mkdtemp(dir=tmp))
             owner, entries = notifier.security(folder, notifier.load_api())

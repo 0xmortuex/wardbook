@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import tempfile
 import threading
+import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -2244,6 +2246,8 @@ class AlertsMergeEventIdTest(unittest.TestCase):
 
 
 class LinuxGenerationTest(unittest.TestCase):
+    WAIT = 30
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -2256,19 +2260,25 @@ class LinuxGenerationTest(unittest.TestCase):
     def line(self, name):
         return f"2026-01-01 01:02:03 status installed {name}:all 1\n".encode()
 
-    def watch(self, seconds=0.3, ready=None):
-        return linux_watch_dpkg(self.root, self.log, "vm.dpkg-1", "+00:00", self.cfg, seconds, ready=ready, checkpoint=True)
+    def watch(self, last, seconds=0.3, ready=None):
+        """Follow for at least seconds and until the package last is journaled, however slow the machine is; with
+        last=None until the collector ends by itself. At most WAIT."""
+        end = time.monotonic() + seconds
+        stop = SimpleNamespace(is_set=lambda: last is not None and time.monotonic() >= end and
+                               f"{last}:all" in [package for package, _ in self.installed()])
+        return linux_watch_dpkg(self.root, self.log, "vm.dpkg-1", "+00:00", self.cfg, self.WAIT, ready=ready, stop=stop,
+                                checkpoint=True)
 
     def rows(self):
         return [r["evidence"] for r in journal.inspect(self.root, include_events=True).events]
 
     def test_replacement_continues_under_a_derived_generation(self):
         self.log.write_bytes(self.line("first"))
-        self.watch()
+        self.watch("first")
         replacement = self.tmp / "new.log"
         replacement.write_bytes(self.line("second"))
         replacement.replace(self.log)
-        result = self.watch()
+        result = self.watch("second")
         self.assertEqual(("source_generation_changed", None, 1), (result["gap_reason"], result["interrupted"], result["generation"]))
         installs = [r for r in self.rows() if r["action"] == "installed_state"]
         self.assertEqual([("first:all", "vm.dpkg-1", "1"), ("second:all", "vm.dpkg-1:g1", "1")],
@@ -2279,7 +2289,7 @@ class LinuxGenerationTest(unittest.TestCase):
         # The next start resumes the derived generation without a further gap.
         with self.log.open("ab") as out:
             out.write(self.line("third"))
-        again = self.watch()
+        again = self.watch("third")
         self.assertEqual((None, 1, 1), (again["gap_reason"], again["generation"], again["accepted"] - 1))
 
     def test_truncation_while_following_is_a_gap_and_reading_continues(self):
@@ -2289,7 +2299,7 @@ class LinuxGenerationTest(unittest.TestCase):
         def truncate():
             self.log.write_bytes(self.line("next"))
             truncated.append(1)
-        result = self.watch(0.6, truncate)
+        result = self.watch("next", 0.6, truncate)
         self.assertEqual((1, "source_generation_changed", None), (result["generation"], result["gap_reason"], result["interrupted"]))
         names = [r["fields"]["package"] for r in self.rows() if r["action"] == "installed_state"]
         self.assertEqual(["first-package-long-name:all", "next:all"], names)
@@ -2297,7 +2307,7 @@ class LinuxGenerationTest(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "deleting an open file needs POSIX semantics")
     def test_disappearance_interrupts_with_a_gap(self):
         self.log.write_bytes(self.line("first"))
-        result = self.watch(0.6, lambda: self.log.unlink())
+        result = self.watch(None, ready=lambda: self.log.unlink())
         self.assertEqual(("source_disappeared", "source_disappeared"), (result["gap_reason"], result["interrupted"]))
 
     @unittest.skipIf(os.name == "nt", "renaming an open file needs POSIX semantics")
@@ -2312,7 +2322,7 @@ class LinuxGenerationTest(unittest.TestCase):
             with rotated.open("ab") as out:
                 out.write(self.line("late"))
             self.log.write_bytes(self.line("second"))
-        self.watch(0.6, rotate)
+        self.watch("second", 0.6, rotate)
         names = [r["fields"]["package"] for r in self.rows() if r["action"] == "installed_state"]
         self.assertEqual(["first:all", "late:all", "second:all"], names)
 
@@ -2328,12 +2338,12 @@ class LinuxGenerationTest(unittest.TestCase):
 
     def test_several_rotations_while_stopped_are_read_in_order(self):
         self.log.write_bytes(self.line("first"))
-        self.watch()
+        self.watch("first")
         with self.log.open("ab") as out:
             out.write(self.line("late"))  # Written after the last cursor, before the first rotation.
         self.rotate("second")
         self.rotate("third")
-        result = self.watch(1.5)  # Three files and their gaps and cursors: several durable appends.
+        result = self.watch("third")
         self.assertEqual([("first:all", "vm.dpkg-1"), ("late:all", "vm.dpkg-1"), ("second:all", "vm.dpkg-1:g1"),
                           ("third:all", "vm.dpkg-1:g2")], self.installed())
         gaps = [r["fields"] for r in self.rows() if r["action"] == "source_generation_changed"]
@@ -2343,13 +2353,13 @@ class LinuxGenerationTest(unittest.TestCase):
 
     def test_continuity_is_unknown_when_the_file_read_is_not_among_the_copies(self):
         self.log.write_bytes(self.line("first"))
-        self.watch()
+        self.watch("first")
         # The file read is gone, e.g. compressed to dpkg.log.1.gz. The other two are made before it is removed:
         # Linux may give a new file the inode of one just deleted, and then it could be identified.
         (self.tmp / "dpkg.log.1").write_bytes(self.line("unrelated"))
         (self.tmp / "new.log").write_bytes(self.line("current"))
         os.replace(self.tmp / "new.log", self.log)
-        self.watch(1.0)
+        self.watch("current")
         (gap,) = [r["fields"] for r in self.rows() if r["action"] == "source_generation_changed"]
         self.assertEqual(("unknown", 1, "at collector start"), (gap["continuity"], gap["candidates"], gap["detected"]))
         self.assertEqual([("first:all", "vm.dpkg-1"), ("current:all", "vm.dpkg-1:g1")], self.installed())
@@ -2380,7 +2390,7 @@ class LinuxGenerationTest(unittest.TestCase):
                 out.write(self.line("late"))
             self.rotate("second")
             self.rotate("third")
-        result = self.watch(2.0, lag)
+        result = self.watch("third", ready=lag)
         self.assertEqual(["first:all", "late:all", "second:all", "third:all"], [p for p, _ in self.installed()])
         gaps = [r["fields"] for r in self.rows() if r["action"] == "source_generation_changed"]
         self.assertEqual([("established", "while following")] * 2, [(g["continuity"], g["detected"]) for g in gaps])
