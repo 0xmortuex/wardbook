@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wardbook"
+version = "0.1.0"
+description = "Offline, tamper-evident endpoint evidence collector"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[project.scripts]
+wardbook = "wardbook.__main__:main"
+
+[tool.setuptools]
+packages = ["wardbook"]
+# The package holds only .py files; nothing else from the tree goes into the wheel.
+include-package-data = false
+# The source distribution is the release folder for deploy/windows/Install-Wardbook.ps1: MANIFEST.in adds the panel
+# page and launcher, the snapshot schema and the deploy scripts to it, and prunes tests, README and every
+# private folder. tests/test_packaging.py checks both lists.

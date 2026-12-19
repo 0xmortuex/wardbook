@@ -1,0 +1,35 @@
+version = 1
+mode = "offline"
+profile = "fixture"
+sources = ["sysmon", "security", "msi", "appx", "codeintegrity", "powershell", "powershellcore", "inventory", "auditd", "nftables", "dpkg", "health", "browser", "defender"]
+max_input_bytes = 65536
+
+[profiles.windows]
+process = "sysmon"
+firewall = "windows-firewall"
+dns = "windows-dns"
+malware = "defender"
+execution = "app-control"
+disk = "bitlocker"
+integrity = "wardbook"
+backup = "restic-scheduled"
+advisories = "osv-offline"
+audit = "wardbook"
+
+[profiles.linux]
+process = "auditd"
+firewall = "nftables"
+dns = "systemd-resolved"
+malware = "clamav-scheduled"
+execution = "apparmor"
+disk = "luks2"
+integrity = "wardbook"
+backup = "restic-scheduled"
+advisories = "osv-offline"
+audit = "wardbook"
+
+[pins]
+"restic_0.20.0_windows_amd64.zip" = "bba9061c3dce081701ab353ec8cb73a78be73b71a538aad560f2d1067602b7fe"
+"restic_0.20.0_linux_amd64.bz2" = "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7"
+"osv-scanner_windows_amd64.exe" = "7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800"
+"osv-scanner_linux_amd64" = "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"

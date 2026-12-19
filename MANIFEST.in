@@ -1,0 +1,33 @@
+# Files the installer (deploy/windows/Install-Wardbook.ps1) reads from a release folder, that is, an extracted
+# source distribution. The wardbook package itself is carried by [tool.setuptools] packages in pyproject.toml.
+include panel/app/panel.html
+include panel/app/Open-WardbookPanel.cmd
+include panel/snapshot.schema.json
+include deploy/windows/Install-Wardbook.ps1
+include deploy/windows/Uninstall-Wardbook.ps1
+include deploy/windows/Manage-WardbookService.ps1
+# For the owner to print before a memory integrity or LSA protection change. The plan's notices name it by this place
+# and by the installed one: Install-Wardbook.ps1 copies it into its scripts folder and the uninstaller removes it.
+include deploy/windows/RECOVERY-CARD.txt
+include deploy/linux/manage-service.sh
+include deploy/linux/wardbook-audit.service
+# Not shipped. setuptools adds README* and tests/test*.py by default; the installer needs none of them. LICENSE and NOTICE stay in the archive (Apache-2.0).
+# The private folders and files are pruned in case anything ever includes them. tests/test_packaging.py checks this.
+prune tests
+exclude README.md
+prune recon
+prune research
+prune .local
+prune design
+prune integration
+prune panel/mock
+prune fixtures
+exclude wardbook.toml
+exclude *-log.md
+exclude STATUS-for-owner.md
+global-exclude *.log
+# Status files at the top level only: a global pattern would also drop a package module named like one.
+exclude *status* *STATUS*
+# Bytecode is never shipped: the installer copies .py files only and the service runs with -B.
+global-exclude *.py[cod]
+prune wardbook/__pycache__

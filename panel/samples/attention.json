@@ -1,0 +1,1753 @@
+{
+ "schema": 1,
+ "written": "2026-11-29T14:31:58Z",
+ "sequence": 2286,
+ "interval_seconds": 10,
+ "service": {
+  "phase": "running",
+  "heartbeat": "2026-11-29T14:31:58Z",
+  "pid": 5124,
+  "started": "2026-11-27T07:12:03Z",
+  "config_revision": "e41b0000000000000000000000000000000000000000000000000000000092c0",
+  "scm": {
+   "status": "collected",
+   "reason": null,
+   "state": "running"
+  },
+  "components": [
+   {
+    "name": "security",
+    "state": "reading",
+    "updated": "2026-11-29T14:31:58Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "sysmon",
+    "state": "degraded",
+    "updated": "2026-11-29T14:26:12Z",
+    "reason": "collector_unavailable: OSError: channel Microsoft-Windows-Sysmon/Operational is not readable (access denied)",
+    "last_failure": {
+     "reason": "OSError: channel not readable (access denied)",
+     "at": "2026-11-29T14:26:12Z"
+    }
+   },
+   {
+    "name": "defender",
+    "state": "reading",
+    "updated": "2026-11-29T14:31:58Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "msi",
+    "state": "reading",
+    "updated": "2026-11-29T14:31:58Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "scheduler",
+    "state": "running",
+    "updated": "2026-11-29T14:31:50Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "delivery",
+    "state": "awaiting_signature",
+    "updated": "2026-11-29T14:30:01Z",
+    "reason": "376 segments acknowledged",
+    "last_failure": null
+   }
+  ]
+ },
+ "recent_writes": [
+  {
+   "written": "2026-11-29T14:27:58Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:28:08Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:28:18Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:28:28Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:28:38Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:28:48Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:28:58Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:29:08Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:29:18Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:29:28Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:29:38Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:29:48Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:29:58Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:30:08Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:30:18Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:30:28Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:30:38Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:30:48Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:30:58Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:31:08Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:31:18Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:31:28Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:31:38Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:31:48Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:31:58Z",
+   "rows": 0
+  }
+ ],
+ "integrity": {
+  "chain": {
+   "status": "collected",
+   "reason": null,
+   "result": "ok",
+   "checked_at": "2026-11-29T14:15:00Z",
+   "sequence": 48244,
+   "segments": 377,
+   "pending": 0,
+   "digest": "0f9d2c41e7a063b800000000000000000000000000000000000000000000a114",
+   "assurance": "signed prefix verified",
+   "verified_prefix": 48211,
+   "verified_prefix_time": "2026-11-29T14:21:02Z"
+  },
+  "checkpoints": {
+   "status": "collected",
+   "reason": null,
+   "last_receipt": "2026-11-29T14:21:02Z",
+   "receipts_24h": [
+    "2026-11-29T10:21:02Z",
+    "2026-11-29T10:36:01Z",
+    "2026-11-29T10:51:02Z",
+    "2026-11-29T11:06:02Z",
+    "2026-11-29T11:21:01Z",
+    "2026-11-29T11:36:02Z",
+    "2026-11-29T11:51:02Z",
+    "2026-11-29T12:06:01Z",
+    "2026-11-29T12:21:02Z",
+    "2026-11-29T12:36:02Z",
+    "2026-11-29T12:51:01Z",
+    "2026-11-29T13:06:02Z",
+    "2026-11-29T13:21:02Z",
+    "2026-11-29T13:36:01Z",
+    "2026-11-29T13:51:02Z",
+    "2026-11-29T14:06:02Z",
+    "2026-11-29T14:21:02Z"
+   ],
+   "expected_every_seconds": 900
+  },
+  "gaps": [
+   {
+    "seq": 48230,
+    "source": "sysmon",
+    "action": "collector_unavailable",
+    "start": "2026-11-29T14:26:12Z",
+    "end": null,
+    "reason": "OSError: channel not readable (access denied). Retrying every 5 min."
+   }
+  ]
+ },
+ "record_strip": {
+  "status": "collected",
+  "reason": null,
+  "end": "2026-11-29T14:31:58Z",
+  "lanes": [
+   {
+    "source": "security",
+    "counts": [
+     50,
+     67,
+     61,
+     23,
+     49,
+     55,
+     34,
+     49,
+     50,
+     25,
+     42,
+     37,
+     60,
+     23,
+     62,
+     34,
+     39,
+     31,
+     35,
+     19,
+     23,
+     41,
+     28,
+     69,
+     28,
+     27,
+     33,
+     73,
+     26,
+     21,
+     27,
+     26,
+     64,
+     39,
+     57,
+     54,
+     58,
+     48,
+     12,
+     8,
+     7,
+     13,
+     18,
+     15,
+     17,
+     10,
+     17,
+     9,
+     11,
+     10,
+     13,
+     9,
+     18,
+     5,
+     12,
+     16,
+     17,
+     17,
+     5,
+     45,
+     19,
+     16,
+     9,
+     10,
+     12,
+     18,
+     52,
+     19,
+     56,
+     26,
+     53,
+     28,
+     60,
+     73,
+     26,
+     61,
+     64,
+     50,
+     59,
+     28,
+     58,
+     52,
+     26,
+     54,
+     175,
+     66,
+     50,
+     27,
+     68,
+     51,
+     46,
+     53,
+     74,
+     72,
+     67,
+     43
+    ]
+   },
+   {
+    "source": "sysmon",
+    "counts": [
+     104,
+     129,
+     51,
+     110,
+     420,
+     140,
+     206,
+     50,
+     100,
+     87,
+     366,
+     113,
+     151,
+     78,
+     64,
+     123,
+     94,
+     45,
+     114,
+     152,
+     64,
+     109,
+     107,
+     47,
+     126,
+     139,
+     153,
+     393,
+     75,
+     103,
+     142,
+     123,
+     140,
+     134,
+     93,
+     59,
+     145,
+     140,
+     38,
+     11,
+     34,
+     17,
+     25,
+     37,
+     16,
+     38,
+     24,
+     34,
+     36,
+     32,
+     30,
+     37,
+     31,
+     10,
+     54,
+     36,
+     110,
+     25,
+     27,
+     11,
+     25,
+     38,
+     33,
+     30,
+     64,
+     17,
+     444,
+     146,
+     126,
+     56,
+     64,
+     81,
+     57,
+     108,
+     43,
+     197,
+     144,
+     148,
+     97,
+     154,
+     118,
+     156,
+     128,
+     97,
+     84,
+     95,
+     145,
+     78,
+     355,
+     39,
+     126,
+     143,
+     146,
+     53,
+     67,
+     0
+    ]
+   },
+   {
+    "source": "defender",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "source": "msi",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "source": "scheduler",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "activity": {
+  "status": "collected",
+  "reason": null,
+  "window_hours": 24,
+  "counts": {
+   "downloads": 3,
+   "installs": 2,
+   "executions": 5,
+   "outbound": 216,
+   "outbound_first_seen": 3
+  },
+  "omitted": 0,
+  "recent": [
+   {
+    "seq": 48236,
+    "time": "2026-11-29T14:28:02Z",
+    "kind": "protection",
+    "action": "state_observed",
+    "source": "defender",
+    "event": "5001",
+    "basis": "observed",
+    "state": "disabled",
+    "text": "Real-time protection disabled"
+   },
+   {
+    "seq": 48233,
+    "time": "2026-11-29T14:27:44Z",
+    "kind": "outbound",
+    "action": "permit",
+    "source": "security",
+    "event": "5156",
+    "basis": "observed",
+    "image": "C:\\Users\\owner\\AppData\\Local\\PixelTool\\pixeltool.exe",
+    "pid": 9132,
+    "remote_ip": "203.0.113.45",
+    "remote_port": 443,
+    "protocol": "tcp",
+    "first_seen": true,
+    "process_link": "unknown: PID-only and Sysmon unavailable since 14:26"
+   },
+   {
+    "seq": 48232,
+    "time": "2026-11-29T14:27:41Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "security",
+    "event": "4688",
+    "basis": "observed",
+    "image": "C:\\Users\\owner\\AppData\\Local\\PixelTool\\pixeltool.exe",
+    "pid": 9132,
+    "parent_pid": 8740,
+    "signer": null,
+    "signer_status": "not_signed",
+    "text": "Signer from App Control audit event 3076; Sysmon unavailable."
+   },
+   {
+    "seq": 48230,
+    "time": "2026-11-29T14:26:12Z",
+    "kind": "gap",
+    "action": "collector_unavailable",
+    "source": "sysmon",
+    "event": null,
+    "basis": "observed",
+    "text": "Sysmon collector stopped reading. Process GUIDs, hashes and file streams are not being recorded."
+   },
+   {
+    "seq": 48226,
+    "time": "2026-11-29T14:25:10Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "sysmon",
+    "event": "1",
+    "basis": "observed",
+    "image": "C:\\Users\\owner\\Downloads\\pixeltool-setup.exe",
+    "pid": 8740,
+    "parent_pid": null,
+    "signer": null,
+    "signer_status": "not_signed",
+    "text": null
+   },
+   {
+    "seq": 48222,
+    "time": "2026-11-29T14:24:03Z",
+    "kind": "downloads",
+    "action": "possible_download",
+    "source": "sysmon",
+    "event": "15",
+    "basis": "inferred",
+    "path": "C:\\Users\\owner\\Downloads\\pixeltool-setup.exe",
+    "origin_host": "files.example.net"
+   },
+   {
+    "seq": 48211,
+    "time": "2026-11-29T14:20:11Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "sysmon",
+    "event": "1",
+    "basis": "observed",
+    "image": "C:\\Program Files\\NoteEdit\\noteedit.exe",
+    "pid": 6120,
+    "parent_pid": null,
+    "signer": "NoteEdit Project",
+    "signer_status": "valid",
+    "text": null
+   },
+   {
+    "seq": 48190,
+    "time": "2026-11-29T14:05:40Z",
+    "kind": "outbound",
+    "action": "permit",
+    "source": "security",
+    "event": "5156",
+    "basis": "observed",
+    "image": "C:\\Program Files\\Browser\\browser.exe",
+    "pid": 4404,
+    "remote_ip": "198.51.100.20",
+    "remote_port": 443,
+    "protocol": "tcp",
+    "first_seen": false,
+    "process_link": "sysmon process GUID"
+   },
+   {
+    "seq": 48170,
+    "time": "2026-11-29T13:47:02Z",
+    "kind": "downloads",
+    "action": "download_completed",
+    "source": "browser",
+    "event": "download_completed",
+    "basis": "observed",
+    "path": "C:\\Users\\owner\\Downloads\\map-pack-v3.zip",
+    "origin_host": "cdn.example.org"
+   },
+   {
+    "seq": 48121,
+    "time": "2026-11-29T13:13:20Z",
+    "kind": "outbound",
+    "action": "permit",
+    "source": "security",
+    "event": "5156",
+    "basis": "observed",
+    "image": "C:\\Program Files\\Arcade Hub\\arcadehub.exe",
+    "pid": 7020,
+    "remote_ip": "203.0.113.80",
+    "remote_port": 443,
+    "protocol": "tcp",
+    "first_seen": true,
+    "process_link": "sysmon process GUID"
+   },
+   {
+    "seq": 48119,
+    "time": "2026-11-29T13:12:58Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "sysmon",
+    "event": "1",
+    "basis": "observed",
+    "image": "C:\\Program Files\\Arcade Hub\\arcadehub.exe",
+    "pid": 7020,
+    "parent_pid": null,
+    "signer": "Arcade Hub Studio",
+    "signer_status": "valid",
+    "text": null
+   },
+   {
+    "seq": 48102,
+    "time": "2026-11-29T13:12:30Z",
+    "kind": "installs",
+    "action": "install_success",
+    "source": "msi",
+    "event": "install_completed",
+    "basis": "reported",
+    "package": "Arcade Hub",
+    "version": "5.2.0",
+    "writer_sid": "S-1-5-18",
+    "provider_form": "classic",
+    "text": "Corroborated by Security 4688 msiexec.exe at 13:10:04 (seq 48090)"
+   },
+   {
+    "seq": 47930,
+    "time": "2026-11-29T11:58:00Z",
+    "kind": "software_changes",
+    "action": "package_changed",
+    "source": "inventory",
+    "event": "changed",
+    "basis": "inferred",
+    "package": "Browser",
+    "version": "132.0.2",
+    "previous_version": "131.4.1",
+    "interval_start": "2026-11-29T06:00:00Z"
+   },
+   {
+    "seq": 47801,
+    "time": "2026-11-29T10:30:44Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "security",
+    "event": "4688",
+    "basis": "observed",
+    "image": "C:\\Windows\\System32\\msiexec.exe",
+    "pid": 7716,
+    "parent_pid": 892,
+    "signer": null,
+    "signer_status": null,
+    "text": null
+   },
+   {
+    "seq": 47512,
+    "time": "2026-11-29T08:02:19Z",
+    "kind": "downloads",
+    "action": "possible_download",
+    "source": "sysmon",
+    "event": "15",
+    "basis": "inferred",
+    "path": "C:\\Users\\owner\\Downloads\\wallpaper-pack.png",
+    "origin_host": "images.example.net"
+   },
+   {
+    "seq": null,
+    "time": "2026-11-29T07:41:05Z",
+    "kind": "outbound",
+    "action": "summary",
+    "source": "security",
+    "event": "5156",
+    "basis": "observed",
+    "count": 212,
+    "text": "212 more permitted connections to destinations already seen this month"
+   },
+   {
+    "seq": 46977,
+    "time": "2026-11-28T22:40:31Z",
+    "kind": "outbound",
+    "action": "deny",
+    "source": "security",
+    "event": "5157",
+    "basis": "observed",
+    "image": "C:\\Program Files\\Updater\\updater.exe",
+    "pid": 3310,
+    "remote_ip": "198.51.100.77",
+    "remote_port": 8080,
+    "protocol": "tcp",
+    "first_seen": true,
+    "process_link": "unknown: PID-only, no unique Sysmon lifetime"
+   },
+   {
+    "seq": 46880,
+    "time": "2026-11-28T21:15:09Z",
+    "kind": "protection",
+    "action": "state_observed",
+    "source": "defender",
+    "event": "5000",
+    "basis": "observed",
+    "state": "enabled",
+    "text": "Real-time protection enabled"
+   }
+  ]
+ },
+ "alerts": {
+  "status": "collected",
+  "reason": null,
+  "open": [
+   {
+    "id": "A-0031",
+    "severity": "high",
+    "title": "Defender real-time protection is off",
+    "rule": "defender-state-v1",
+    "opened": "2026-11-29T14:28:02Z",
+    "meaning": "Defender stopped scanning files as they are opened. Attack surface reduction rules also stop working while it is off.",
+    "evidence": [
+     {
+      "seq": 48236,
+      "source": "Defender 5001",
+      "basis": "observed",
+      "text": "Real-time protection disabled at 14:28:02"
+     },
+     {
+      "seq": 48237,
+      "source": "wardbook rule defender-state-v1",
+      "basis": "inferred",
+      "text": "Verdict: match"
+     }
+    ],
+    "advice": [
+     "Turn real-time protection back on yourself in Windows Security. wardbook never changes Defender settings from an alert.",
+     "The alert stays open until Defender reports it is on again."
+    ]
+   },
+   {
+    "id": "A-0034",
+    "severity": "high",
+    "title": "Defender reported a threat, its action or an action failure",
+    "rule": "malware",
+    "opened": "2026-11-29T14:29:10Z",
+    "meaning": "High. Threat Trojan:Win32/Sabsik.FL.A!ml (ID 2147735503). Seen 2 times, first 2026-11-29T14:29:10Z, last 2026-11-29T14:29:12Z.",
+    "evidence": [
+     {
+      "seq": 48241,
+      "source": "defender",
+      "basis": "reported",
+      "text": "New: Defender event 1117 for Trojan:Win32/Sabsik.FL.A!ml: action quarantined, 1 file(s), first C:\\Users\\example\\Downloads\\tool.exe."
+     },
+     {
+      "seq": 48240,
+      "source": "defender",
+      "basis": "reported",
+      "text": "Defender event 1116 for Trojan:Win32/Sabsik.FL.A!ml: no action reported yet, 1 file(s), first C:\\Users\\example\\Downloads\\tool.exe."
+     }
+    ],
+    "advice": [
+     "Review the source evidence, then record the outcome with wardbook alert-close.",
+     "List every file Defender named for this threat, from the journal: wardbook alert-members <journal> --alert A-0034"
+    ],
+    "defender": {
+     "threat_name": "Trojan:Win32/Sabsik.FL.A!ml",
+     "basis": "machine-learning",
+     "severity_name": "Severe",
+     "action": "quarantined",
+     "time": "2026-11-29T14:29:12Z",
+     "files": [
+      {
+       "path": "C:\\Users\\example\\Downloads\\tool.exe",
+       "action": "quarantined",
+       "time": "2026-11-29T14:29:12Z",
+       "cut": false,
+       "escaped": false,
+       "after_archive_member": false
+      }
+     ],
+     "files_not_shown": 0,
+     "failed_files": 0,
+     "files_untracked": false,
+     "other_kinds": [],
+     "failed_untracked": false
+    }
+   },
+   {
+    "id": "A-0032",
+    "severity": "high",
+    "title": "New unsigned program connected out",
+    "rule": "new-unsigned-outbound-v1",
+    "opened": "2026-11-29T14:27:44Z",
+    "meaning": "pixeltool.exe is not signed, was not on the allow-list, and made its first connection to 203.0.113.45. App Control is in audit mode, so it was allowed to run.",
+    "evidence": [
+     {
+      "seq": 48222,
+      "source": "Sysmon 15",
+      "basis": "inferred",
+      "text": "pixeltool-setup.exe written to Downloads; Zone.Identifier names files.example.net (written by the downloader, can be forged)"
+     },
+     {
+      "seq": 48226,
+      "source": "Sysmon 1",
+      "basis": "observed",
+      "text": "pixeltool-setup.exe started, not signed"
+     },
+     {
+      "seq": 48232,
+      "source": "Security 4688",
+      "basis": "observed",
+      "text": "pixeltool.exe started, PID 9132, parent 8740"
+     },
+     {
+      "seq": 48233,
+      "source": "Security 5156",
+      "basis": "observed",
+      "text": "Outbound permit to 203.0.113.45:443 tcp from PID 9132. Process link unknown: Sysmon was unavailable."
+     },
+     {
+      "seq": null,
+      "source": "CodeIntegrity 3076",
+      "basis": "observed",
+      "text": "Would have been blocked in enforced mode"
+     }
+    ],
+    "advice": [
+     "Keep blocking it: a signed request that adds a deny rule for this file hash and its destination.",
+     "Approve it: a signed request that adds its hash to the application allow-list and 203.0.113.45:443 to the outbound list.",
+     "Review all evidence in the Activity view for PID 9132 and 8740."
+    ]
+   },
+   {
+    "id": "A-0033",
+    "severity": "medium",
+    "title": "Sysmon collector is not reading",
+    "rule": "service-health",
+    "opened": "2026-11-29T14:26:12Z",
+    "meaning": "Since 14:26 wardbook has not recorded process GUIDs, file hashes or download streams. Security log events still arrive.",
+    "evidence": [
+     {
+      "seq": 48230,
+      "source": "wardbook service",
+      "basis": "observed",
+      "text": "collector_unavailable: channel not readable (access denied)"
+     },
+     {
+      "seq": null,
+      "source": "Service status",
+      "basis": "observed",
+      "text": "Component sysmon in state degraded, retrying every 5 min"
+     }
+    ],
+    "advice": [
+     "The service identity NT SERVICE\\WardbookAudit needs read access to the Sysmon channel. An administrator grants it."
+    ]
+   }
+  ],
+  "closed": [],
+  "rules": [
+   {
+    "id": "defender-state-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "defender-config-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "defender-tamper-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "new-unsigned-outbound-v1",
+    "status": "reduced",
+    "note": "Sysmon unavailable since 14:26: signer and process link come from App Control and Security only"
+   },
+   {
+    "id": "log-cleared-v1",
+    "status": "evaluated",
+    "note": null
+   }
+  ]
+ },
+ "protection": {
+  "defender": {
+   "status": "collected",
+   "reason": null,
+   "realtime": "disabled",
+   "realtime_event": {
+    "event": "5001",
+    "time": "2026-11-29T14:28:02Z",
+    "seq": 48236
+   },
+   "tamper": "on",
+   "mode": "normal",
+   "engine": "1.1.20000.1",
+   "platform": "4.18.24090.11",
+   "quick_scan_end": "2026-11-29T02:14:51Z",
+   "full_scan_end": "2026-11-22T11:30:20Z",
+   "tamper_off_accepted": false,
+   "preferences": {
+    "status": "collected",
+    "reason": "Read by the service at 2026-11-29T14:30:12Z.",
+    "cloud_block_level": "high",
+    "cloud_membership": "off",
+    "network_protection": "audit",
+    "pua": "block",
+    "cfa": "block_disk",
+    "read_at": "2026-11-29T14:30:12Z"
+   }
+  },
+  "bitlocker": {
+   "status": "collected",
+   "reason": null,
+   "volumes": [
+    {
+     "mount": "C:",
+     "protection": "on",
+     "method": "xts_aes_128",
+     "protectors": [
+      "tpm",
+      "recovery_password"
+     ],
+     "protectors_reported": true
+    }
+   ]
+  },
+  "account": {
+   "status": "collected",
+   "reason": null,
+   "name": "owner",
+   "is_admin": true,
+   "min_password_length": 12,
+   "lockout_threshold": 10,
+   "lockout_minutes": 10,
+   "hello": "pin_set"
+  },
+  "controls": {
+   "status": "collected",
+   "reason": null,
+   "items": [
+    {
+     "id": "asr-ransomware",
+     "name": "Advanced ransomware protection",
+     "kind": "asr_rule",
+     "requested": "block",
+     "effective": "not_in_effect",
+     "verified": "2026-11-29T06:00:12Z",
+     "restore_point": 41,
+     "rollback_tested": "2026-11-20T09:12:40Z",
+     "note": "Real-time protection is off, so this rule is not being applied.",
+     "observation": null
+    },
+    {
+     "id": "asr-untrusted-executables",
+     "name": "Block executables unless they meet prevalence, age or trusted list",
+     "kind": "asr_rule",
+     "requested": "audit",
+     "effective": "not_in_effect",
+     "verified": "2026-11-29T06:00:12Z",
+     "restore_point": 41,
+     "rollback_tested": "2026-11-20T09:12:40Z",
+     "note": "Real-time protection is off, so this rule is not being applied.",
+     "observation": null
+    },
+    {
+     "id": "asr-lsass",
+     "name": "Block credential stealing from LSASS",
+     "kind": "asr_rule",
+     "requested": "block",
+     "effective": "not_in_effect",
+     "verified": "2026-11-29T06:00:12Z",
+     "restore_point": 41,
+     "rollback_tested": "2026-11-20T09:12:40Z",
+     "note": "Real-time protection is off, so this rule is not being applied.",
+     "observation": null
+    },
+    {
+     "id": "asr-office-children",
+     "name": "Block Office apps from creating child processes",
+     "kind": "asr_rule",
+     "requested": null,
+     "effective": "not_in_effect",
+     "verified": "2026-11-29T06:00:12Z",
+     "restore_point": null,
+     "rollback_tested": null,
+     "note": "Real-time protection is off, so this rule is not being applied.",
+     "observation": null
+    },
+    {
+     "id": "asr-untrusted-usb",
+     "name": "Block untrusted, unsigned processes from USB",
+     "kind": "asr_rule",
+     "requested": null,
+     "effective": "off",
+     "verified": "2026-11-29T06:00:12Z",
+     "restore_point": null,
+     "rollback_tested": null,
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "audit-process-creation",
+     "name": "Audit process creation (Security 4688)",
+     "kind": "audit_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-29T06:00:13Z",
+     "restore_point": 38,
+     "rollback_tested": "2026-11-14T18:40:02Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "audit-filtering-connections",
+     "name": "Audit filtering platform connections (Security 5156, 5157)",
+     "kind": "audit_policy",
+     "requested": null,
+     "effective": "on",
+     "verified": "2026-11-29T06:00:13Z",
+     "restore_point": null,
+     "rollback_tested": null,
+     "note": null,
+     "observation": {
+      "phase": "rollback",
+      "at": "2026-11-28T11:40:02Z",
+      "matches": false,
+      "same_as_before": true,
+      "context": null,
+      "context_note": null
+     }
+    },
+    {
+     "id": "llmnr-off",
+     "name": "Turn off multicast name resolution",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-29T06:00:14Z",
+     "restore_point": 39,
+     "rollback_tested": "2026-11-14T18:52:10Z",
+     "note": "A later change was not completed; no observation is recorded for it.",
+     "observation": null
+    },
+    {
+     "id": "autorun-off",
+     "name": "Turn off AutoPlay on all drives",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-29T06:00:14Z",
+     "restore_point": 39,
+     "rollback_tested": "2026-11-14T18:52:10Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "rdp-off",
+     "name": "Deny Remote Desktop connections",
+     "kind": "registry_policy",
+     "requested": null,
+     "effective": "off",
+     "verified": "2026-11-29T06:00:14Z",
+     "restore_point": null,
+     "rollback_tested": "2026-11-28T10:05:41Z",
+     "note": null,
+     "observation": {
+      "phase": "rollback",
+      "at": "2026-11-28T10:05:41Z",
+      "matches": true,
+      "same_as_before": false,
+      "context": null,
+      "context_note": null
+     }
+    },
+    {
+     "id": "lsa-protection",
+     "name": "Run LSASS as a protected process",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "pending",
+     "verified": null,
+     "restore_point": 42,
+     "rollback_tested": null,
+     "note": "Set; takes effect after a restart. Wininit event 12 since boot not seen yet.",
+     "observation": null
+    },
+    {
+     "id": "hvci-enable",
+     "name": "Memory integrity",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-29T06:00:15Z",
+     "restore_point": 40,
+     "rollback_tested": "2026-11-16T20:05:33Z",
+     "note": null,
+     "observation": {
+      "phase": "apply",
+      "at": "2026-11-16T20:20:10Z",
+      "matches": true,
+      "same_as_before": null,
+      "context": {
+       "since": "2026-11-16T20:14:02Z",
+       "counts": [
+        {
+         "id": 3087,
+         "count": 2,
+         "at_least": false
+        }
+       ]
+      },
+      "context_note": null
+     }
+    }
+   ]
+  }
+ },
+ "programs": {
+  "app_control": {
+   "status": "collected",
+   "reason": null,
+   "mode": "audit",
+   "mode_note": "Switched to audit at 13:09 for an install (approval #16)",
+   "policy": "wardbook-base rev 5",
+   "digest": "71fa00000000000000000000000000000000000000000000000000000000c2e9",
+   "applied": "2026-11-29T13:09:58Z",
+   "blocked_24h": 0,
+   "would_block_24h": 2,
+   "pending": [
+    {
+     "program": "pixeltool.exe",
+     "path": "C:\\Users\\owner\\AppData\\Local\\PixelTool\\pixeltool.exe",
+     "signer": null,
+     "signer_status": "not_signed",
+     "hash": "5b0e0000000000000000000000000000000000000000000000000000000019fa",
+     "first_seen": "2026-11-29T14:27:41Z",
+     "runs": 1,
+     "seq": 48232,
+     "proposal": "hash",
+     "publisher": null,
+     "issuer": null,
+     "verified": false,
+     "flags": [
+      "user_writable",
+      "unsigned"
+     ],
+     "status": "needs_review",
+     "recorded_path": "\\Device\\HarddiskVolume3\\Users\\owner\\AppData\\Local\\PixelTool\\pixeltool.exe"
+    },
+    {
+     "program": "pixeltool-setup.exe",
+     "path": "C:\\Users\\owner\\Downloads\\pixeltool-setup.exe",
+     "signer": null,
+     "signer_status": "not_signed",
+     "hash": "a8d3000000000000000000000000000000000000000000000000000000006c01",
+     "first_seen": "2026-11-29T14:25:10Z",
+     "runs": 1,
+     "seq": 48226,
+     "proposal": "hash",
+     "publisher": null,
+     "issuer": null,
+     "verified": false,
+     "flags": [
+      "user_writable",
+      "unsigned"
+     ],
+     "status": "needs_review",
+     "recorded_path": null
+    }
+   ],
+   "allow_list": [
+    {
+     "rule": "publisher",
+     "subject": "Microsoft Windows publisher",
+     "scope": "Windows and inbox apps",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#1",
+     "path": null,
+     "sha256": null,
+     "publisher": "Microsoft Windows publisher",
+     "issuer": "Sample Root Issuer",
+     "verified": true,
+     "files": 1240,
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "rule": "publisher",
+     "subject": "Browser Foundation",
+     "scope": "C:\\Program Files\\Browser\\*",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#2",
+     "path": null,
+     "sha256": null,
+     "publisher": "Browser Foundation",
+     "issuer": "Sample Code Signing CA",
+     "verified": true,
+     "files": 18,
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "rule": "publisher",
+     "subject": "Arcade Hub Studio",
+     "scope": "C:\\Program Files\\Arcade Hub\\*",
+     "added": "2026-11-29T13:09:50Z",
+     "approval": "#17",
+     "path": null,
+     "sha256": null,
+     "publisher": "Arcade Hub Studio",
+     "issuer": "Sample Code Signing CA",
+     "verified": true,
+     "files": 6,
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "rule": "hash",
+     "subject": "noteedit.exe 4.1.0",
+     "scope": "sha256 9c1e…a07d",
+     "added": "2026-11-08T16:22:00Z",
+     "approval": "#9",
+     "path": "C:\\Program Files\\NoteEdit\\noteedit.exe",
+     "sha256": "9c1e00000000000000000000000000000000000000000000000000000000a07d",
+     "publisher": "NoteEdit Project",
+     "issuer": "Sample Code Signing CA",
+     "verified": true,
+     "files": 1,
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    }
+   ],
+   "omitted": {
+    "pending": 0,
+    "allow_list": 0,
+    "evicted": 0,
+    "untracked": 0
+   }
+  },
+  "outbound": {
+   "status": "collected",
+   "reason": null,
+   "mode": "audit",
+   "mode_note": "Logging only: unapproved programs can still connect",
+   "applied": "2026-11-29T13:10:15Z",
+   "blocked_24h": 0,
+   "pending": [
+    {
+     "program": "chrome.exe",
+     "path": "C:\\Users\\owner\\AppData\\Local\\Temp\\chrome.exe",
+     "signer": null,
+     "signer_status": "unknown",
+     "remote_ip": "203.0.113.66",
+     "remote_port": 443,
+     "protocol": "tcp",
+     "attempts": 4,
+     "first_seen": "2026-11-29T14:20:12Z",
+     "seq": 48201,
+     "destination_kind": "exact",
+     "flags": [
+      "user_writable",
+      "signer_unknown",
+      "new_program"
+     ],
+     "status": "needs_review",
+     "recorded_path": null
+    },
+    {
+     "program": "pixeltool.exe",
+     "path": "C:\\Users\\owner\\AppData\\Local\\PixelTool\\pixeltool.exe",
+     "signer": null,
+     "signer_status": "not_signed",
+     "remote_ip": "203.0.113.45",
+     "remote_port": 443,
+     "protocol": "tcp",
+     "attempts": 1,
+     "first_seen": "2026-11-29T14:27:44Z",
+     "seq": 48233,
+     "destination_kind": "exact",
+     "flags": [
+      "user_writable",
+      "signer_unknown",
+      "new_program"
+     ],
+     "status": "needs_review",
+     "recorded_path": null
+    },
+    {
+     "program": "updater.exe",
+     "path": "C:\\Program Files\\Updater\\updater.exe",
+     "signer": "Updater Tools",
+     "signer_status": "valid",
+     "remote_ip": "198.51.100.77",
+     "remote_port": 8080,
+     "protocol": "tcp",
+     "attempts": 1,
+     "first_seen": "2026-11-28T22:40:31Z",
+     "seq": 46977,
+     "destination_kind": "exact",
+     "flags": [
+      "folder_unknown"
+     ],
+     "status": "proposed",
+     "recorded_path": null
+    }
+   ],
+   "allow_list": [
+    {
+     "program": "chrome.exe",
+     "destination": "any destination, tcp 443",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#19",
+     "path": "C:\\Program Files\\Chrome\\Application\\chrome.exe",
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "program": "chrome.exe",
+     "destination": "tcp 443 to 203.0.113.66; no rule",
+     "added": null,
+     "approval": null,
+     "path": "C:\\Users\\owner\\AppData\\Local\\Temp\\chrome.exe",
+     "signer": null,
+     "signer_status": "unknown",
+     "flags": [
+      "user_writable",
+      "signer_unknown",
+      "new_program"
+     ],
+     "status": "needs_review",
+     "recorded_path": null
+    },
+    {
+     "program": "browser.exe",
+     "destination": "any destination, tcp 80 and 443",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#3",
+     "path": "C:\\Program Files\\Browser\\browser.exe",
+     "signer": "Browser Foundation",
+     "signer_status": "valid",
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "program": "arcadehub.exe",
+     "destination": "203.0.113.80, 203.0.113.81 tcp 443",
+     "added": "2026-11-29T13:10:12Z",
+     "approval": "#18",
+     "path": "C:\\Program Files\\Arcade Hub\\arcadehub.exe",
+     "signer": "Arcade Hub Studio",
+     "signer_status": "valid",
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "program": "svchost.exe (Dnscache)",
+     "destination": "192.0.2.53 udp 53",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#4",
+     "path": "C:\\Windows\\System32\\svchost.exe",
+     "flags": [
+      "shared_host"
+     ],
+     "status": "proposed",
+     "recorded_path": null
+    },
+    {
+     "program": "updater.exe",
+     "destination": "none approved",
+     "added": null,
+     "approval": null,
+     "path": "C:\\Program Files\\Updater\\updater.exe",
+     "signer": "Updater Tools",
+     "signer_status": "valid",
+     "flags": [],
+     "status": "proposed",
+     "recorded_path": null
+    }
+   ],
+   "omitted": {
+    "pending": 0,
+    "allow_list": 0,
+    "aggregated": 0,
+    "untracked_connections": 0
+   }
+  }
+ },
+ "jobs": {
+  "status": "collected",
+  "reason": null,
+  "items": [
+   {
+    "job": "nightly-backup",
+    "kind": "backup",
+    "tool": "restic 0.18.1 (signature verified at staging)",
+    "status": "completed",
+    "run_id": "backup-2026-11-29",
+    "started": "2026-11-29T03:00:02Z",
+    "finished": "2026-11-29T03:06:41Z",
+    "interval_seconds": 86400,
+    "summary": "Snapshot 4f1c9a2e. 31 new files, 118 changed, 412 MB added.",
+    "findings": null
+   },
+   {
+    "job": "advisories",
+    "kind": "advisories",
+    "tool": "osv-scanner offline database (digest pinned)",
+    "status": "completed",
+    "run_id": "adv-2026-11-29",
+    "started": "2026-11-29T04:00:05Z",
+    "finished": "2026-11-29T04:01:12Z",
+    "interval_seconds": 86400,
+    "summary": "2 findings in 1 package",
+    "findings": [
+     {
+      "id": "OSV-SAMPLE-0417",
+      "package": "Arcade Hub 5.2.0",
+      "severity": "medium"
+     },
+     {
+      "id": "OSV-SAMPLE-0418",
+      "package": "Arcade Hub 5.2.0",
+      "severity": "low"
+     }
+    ]
+   },
+   {
+    "job": "file-integrity",
+    "kind": "integrity",
+    "tool": "wardbook check-files, owner-signed baseline",
+    "status": "completed",
+    "run_id": "daily-118",
+    "started": "2026-11-29T05:00:00Z",
+    "finished": "2026-11-29T05:00:09Z",
+    "interval_seconds": 86400,
+    "summary": "42 files checked. 0 changed, 0 missing, 0 unavailable.",
+    "findings": null
+   },
+   {
+    "job": "package-inventory",
+    "kind": "inventory",
+    "tool": "wardbook snapshot-packages",
+    "status": "completed",
+    "run_id": "inv-2026-11-29T12",
+    "started": "2026-11-29T12:00:00Z",
+    "finished": "2026-11-29T12:00:03Z",
+    "interval_seconds": 21600,
+    "summary": "1 changed registration (Browser 131.4.1 to 132.0.2).",
+    "findings": null
+   },
+   {
+    "job": "malware-scan",
+    "kind": "malware",
+    "tool": "none on the Windows profile",
+    "status": "not_configured",
+    "run_id": null,
+    "started": null,
+    "finished": null,
+    "interval_seconds": null,
+    "summary": "The scan worker runs ClamAV on Linux only. No Windows scan job exists yet.",
+    "findings": null
+   }
+  ]
+ }
+}

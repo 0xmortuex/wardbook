@@ -1,0 +1,671 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wardbook-panel-snapshot-v1",
+  "title": "wardbook panel summary snapshot, version 1",
+  "description": "Written by the wardbook service every interval_seconds; read by panel/app/panel.html. x-unit, x-null, x-source and x-built are annotations read by people and by the field tables in SNAPSHOT.md. x-built: exists = the service has the value today; needed = the source exists but the writer must add it; planned = depends on a feature not built yet. x-block marks an object whose status says whether its facts were collected. Keys not listed here are ignored by the panel.",
+  "type": "object",
+  "required": ["schema", "written", "sequence", "interval_seconds", "service", "recent_writes", "integrity", "record_strip", "activity", "alerts", "protection", "programs", "jobs"],
+  "properties": {
+    "schema": {"type": "integer", "minimum": 1, "maximum": 1000, "x-null": "never null", "x-source": "constant 1 for this contract", "x-built": "exists", "description": "Snapshot contract version. The panel renders only 1; a larger integer shows the 'newer than this panel' state."},
+    "written": {"$ref": "#/$defs/time", "x-null": "never null", "x-source": "writer clock (UTC) when the snapshot was produced", "x-built": "exists", "description": "When the writer produced this snapshot."},
+    "sequence": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "x-unit": "count", "x-null": "never null", "x-source": "writer counter, persisted in the writer's state file, +1 per write, never reused", "x-built": "exists", "description": "Writer sequence number."},
+    "interval_seconds": {"type": "integer", "minimum": 1, "maximum": 3600, "x-unit": "s", "x-null": "never null", "x-source": "writer cadence (10)", "x-built": "exists", "description": "How often the writer intends to write."},
+    "service": {
+      "type": "object",
+      "required": ["phase", "heartbeat", "pid", "started", "config_revision", "scm", "components"],
+      "properties": {
+        "phase": {"enum": ["running", "stopping", "stopped", "failed"], "x-null": "never null", "x-source": "service-status phase", "x-built": "exists"},
+        "heartbeat": {"$ref": "#/$defs/time", "x-null": "never null", "x-source": "service-status updated", "x-built": "exists", "description": "Last status write of the coordinator."},
+        "pid": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967295, "x-null": "unknown (status file lacked it)", "x-source": "service-status pid", "x-built": "exists"},
+        "started": {"$ref": "#/$defs/time_or_null", "x-null": "unknown", "x-source": "service-status started", "x-built": "exists"},
+        "config_revision": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "x-null": "no signed configuration loaded", "x-source": "service-status config (signed config revision digest)", "x-built": "exists"},
+        "scm": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "state": {"enum": ["running", "stopped", "start_pending", "stop_pending", "paused", "pause_pending", "continue_pending"], "x-source": "QueryServiceStatus on WardbookAudit", "x-built": "exists"}
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["state"]},
+          "x-built": "exists", "description": "Windows service manager state of WardbookAudit, read every 60 s; not_applicable when the service is not registered."
+        },
+        "components": {
+          "type": "array", "maxItems": 16,
+          "items": {
+            "type": "object", "required": ["name", "state", "updated", "reason", "last_failure"],
+            "properties": {
+              "name": {"$ref": "#/$defs/component"},
+              "state": {"enum": ["reading", "running", "anchored", "awaiting_signature", "degraded", "failed", "stopped", "unknown"], "x-source": "service-status components[].state", "x-built": "exists"},
+              "updated": {"$ref": "#/$defs/time_or_null", "x-null": "unknown", "x-source": "service-status components[].updated", "x-built": "exists"},
+              "reason": {"type": ["string", "null"], "maxLength": 300, "x-null": "none recorded", "x-source": "service-status components[].reason", "x-built": "exists"},
+              "last_failure": {
+                "type": ["object", "null"], "required": ["reason", "at"], "x-null": "no failure recorded since the service started",
+                "properties": {
+                  "reason": {"type": ["string", "null"], "maxLength": 300, "x-null": "none recorded"},
+                  "at": {"$ref": "#/$defs/time"}
+                }, "x-source": "service-status components[].last_failure", "x-built": "exists"
+              }
+            }
+          }, "x-source": "service-status components", "x-built": "exists"
+        }
+      }
+    },
+    "recent_writes": {
+      "type": "array", "maxItems": 30, "x-null": "never null; empty means no history kept",
+      "items": {
+        "type": "object", "required": ["written", "rows"],
+        "properties": {
+          "written": {"$ref": "#/$defs/time"},
+          "rows": {"type": "integer", "minimum": 0, "maximum": 1000000000, "x-unit": "journal entries appended since the previous write"}
+        }
+      },
+      "x-source": "writer memory of its own last writes, oldest first, including this one", "x-built": "exists", "description": "Drives the heartbeat trace."
+    },
+    "integrity": {
+      "type": "object", "required": ["chain", "checkpoints", "gaps"],
+      "properties": {
+        "chain": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "result": {"enum": ["ok", "failed"], "x-source": "verify outcome (an exception is failed)", "x-built": "exists"},
+            "checked_at": {"$ref": "#/$defs/time", "x-source": "time of the last full verify run", "x-built": "exists"},
+            "sequence": {"$ref": "#/$defs/seq0", "x-source": "verify sequence (journal tip)", "x-built": "exists"},
+            "segments": {"$ref": "#/$defs/count", "x-source": "verify segments", "x-built": "exists"},
+            "pending": {"$ref": "#/$defs/count", "x-source": "verify pending", "x-built": "exists"},
+            "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$", "x-source": "verify digest (tip)", "x-built": "exists"},
+            "assurance": {"enum": ["signed prefix verified", "local chain only"], "x-source": "verify assurance", "x-built": "exists"},
+            "verified_prefix": {"type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991, "x-null": "no signed receipt has been checked", "x-source": "verify verified_prefix", "x-built": "exists"},
+            "verified_prefix_time": {"$ref": "#/$defs/time_or_null", "x-null": "no signed receipt has been checked", "x-source": "verify verified_prefix_time", "x-built": "exists"}
+          },
+          "if": {"properties": {"status": {"const": "collected"}}},
+          "then": {"required": ["result", "checked_at", "sequence", "segments", "pending", "digest", "assurance", "verified_prefix", "verified_prefix_time"]},
+          "x-built": "exists", "description": "Full verify run by the snapshot writer: first about 2 min after it starts, then every 6 h, 30 min after a failure."
+        },
+        "checkpoints": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "last_receipt": {"$ref": "#/$defs/time_or_null", "x-null": "no signed receipt ever received", "x-source": "time of the newest signed receipt seen by deliver/offer", "x-built": "exists"},
+            "receipts_24h": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/time"}, "x-source": "receipt times in the last 24 h, oldest first", "x-built": "exists"},
+            "expected_every_seconds": {"type": ["integer", "null"], "minimum": 1, "maximum": 86400, "x-unit": "s", "x-null": "delivery not configured", "x-source": "signed config delivery interval", "x-built": "exists"}
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["last_receipt", "receipts_24h", "expected_every_seconds"]},
+          "x-built": "exists", "description": "not_collected when checkpoint delivery is not configured."
+        },
+        "gaps": {
+          "type": "array", "maxItems": 64,
+          "items": {
+            "type": "object", "required": ["seq", "source", "action", "start", "end", "reason"],
+            "properties": {
+              "seq": {"type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991, "x-null": "derived from status, not a journal entry"},
+              "source": {"$ref": "#/$defs/ident"},
+              "action": {"$ref": "#/$defs/ident"},
+              "start": {"$ref": "#/$defs/time_or_null", "x-null": "start unknown"},
+              "end": {"$ref": "#/$defs/time_or_null", "x-null": "ongoing"},
+              "reason": {"type": ["string", "null"], "maxLength": 400, "x-null": "none recorded"}
+            }
+          }, "x-source": "query gaps over the last 24 h, newest last", "x-built": "exists"
+        }
+      }
+    },
+    "record_strip": {
+      "type": "object", "x-block": true, "required": ["status"],
+      "properties": {
+        "status": {"$ref": "#/$defs/block_status"},
+        "reason": {"$ref": "#/$defs/reason"},
+        "end": {"$ref": "#/$defs/time", "x-source": "end of the last 15-minute bucket (normally = written)"},
+        "lanes": {
+          "type": "array", "maxItems": 16,
+          "items": {
+            "type": "object", "required": ["source", "counts"],
+            "properties": {
+              "source": {"$ref": "#/$defs/component"},
+              "counts": {"type": "array", "minItems": 96, "maxItems": 96, "items": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000}, "x-unit": "journal entries per 15 min, oldest first", "x-null": "no data for that bucket (source not configured or not yet installed)"}
+            }
+          }
+        }
+      },
+      "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["end", "lanes"]},
+      "x-source": "count of query all entries per source per 15 min", "x-built": "exists"
+    },
+    "activity": {
+      "type": "object", "x-block": true, "required": ["status"],
+      "properties": {
+        "status": {"$ref": "#/$defs/block_status"},
+        "reason": {"$ref": "#/$defs/reason"},
+        "window_hours": {"type": "integer", "minimum": 1, "maximum": 168, "x-unit": "h"},
+        "counts": {
+          "type": "object", "required": ["downloads", "installs", "executions", "outbound", "outbound_first_seen"],
+          "properties": {
+            "downloads": {"$ref": "#/$defs/count_or_null"},
+            "installs": {"$ref": "#/$defs/count_or_null"},
+            "executions": {"$ref": "#/$defs/count_or_null"},
+            "outbound": {"$ref": "#/$defs/count_or_null"},
+            "outbound_first_seen": {"$ref": "#/$defs/count_or_null", "x-null": "unknown (the writer's program set is full, or local history has expired)", "x-built": "exists"}
+          }, "x-unit": "records in the window", "x-null": "unknown (that query failed)", "x-source": "query downloads, installs, executions, outbound count"
+        },
+        "omitted": {"$ref": "#/$defs/count", "x-unit": "rows left out of recent to keep the size limit"},
+        "recent": {"type": "array", "maxItems": 100, "items": {"$ref": "#/$defs/row"}, "x-source": "newest rows of the views, newest first"}
+      },
+      "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["window_hours", "counts", "omitted", "recent"]},
+      "x-built": "exists"
+    },
+    "alerts": {
+      "type": "object", "x-block": true, "required": ["status"],
+      "properties": {
+        "status": {"$ref": "#/$defs/block_status"},
+        "reason": {"$ref": "#/$defs/reason"},
+        "open": {"type": "array", "maxItems": 32, "items": {"$ref": "#/$defs/alert"}, "x-source": "alert store, highest severity first"},
+        "closed": {
+          "type": "array", "maxItems": 16,
+          "items": {
+            "type": "object", "required": ["id", "title", "rule", "closed", "outcome"],
+            "properties": {
+              "id": {"$ref": "#/$defs/alert_id"},
+              "title": {"type": "string", "maxLength": 160},
+              "rule": {"$ref": "#/$defs/rule_id"},
+              "closed": {"$ref": "#/$defs/time"},
+              "outcome": {"type": ["string", "null"], "maxLength": 400, "x-null": "none recorded"}
+            }
+          }, "x-source": "alert store, closed in the last 7 days"
+        },
+        "rules": {
+          "type": "array", "maxItems": 32,
+          "items": {
+            "type": "object", "required": ["id", "status", "note"],
+            "properties": {
+              "id": {"$ref": "#/$defs/rule_id"},
+              "status": {"enum": ["evaluated", "reduced", "unevaluable", "stale"]},
+              "note": {"type": ["string", "null"], "maxLength": 1200, "x-null": "none", "description": "Raised from 400 (release \"Soon\" P6b) so that no sentence on what was not read is cut. \"Open alerts: N.\" comes first."}
+            }
+          }, "x-source": "rule catalogue status"
+        }
+      },
+      "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["open", "closed", "rules"]},
+      "x-built": "exists", "description": "The alert store (wardbook.alerts) with its lifecycle; not_collected when [alerts] is turned off in the signed configuration."
+    },
+    "protection": {
+      "type": "object", "required": ["defender", "bitlocker", "account", "controls"],
+      "properties": {
+        "defender": {
+          "type": "object", "x-block": true, "x-kept": ["preferences"], "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "realtime": {"enum": ["enabled", "disabled", "unknown"], "x-source": "newest Defender 5000/5001/5010/5012 (query protection)", "x-built": "exists"},
+            "realtime_event": {
+              "type": ["object", "null"], "required": ["event", "time", "seq"], "x-null": "no state event in the record",
+              "properties": {
+                "event": {"$ref": "#/$defs/event"},
+                "time": {"$ref": "#/$defs/time"},
+                "seq": {"type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991, "x-null": "not a journal entry"}
+              }, "x-built": "exists"
+            },
+            "tamper": {"enum": ["on", "off", "unknown", null], "x-null": "not collected yet", "x-source": "Get-MpComputerStatus IsTamperProtected", "x-built": "exists"},
+            "mode": {"enum": ["normal", "passive", "edr_block", "sxs_passive", "unknown", null], "x-null": "not collected yet", "x-source": "Get-MpComputerStatus AMRunningMode", "x-built": "exists"},
+            "engine": {"$ref": "#/$defs/version_or_null", "x-null": "not collected yet", "x-source": "Get-MpComputerStatus AMEngineVersion", "x-built": "exists"},
+            "platform": {"$ref": "#/$defs/version_or_null", "x-null": "not collected yet", "x-source": "Get-MpComputerStatus AMProductVersion", "x-built": "exists"},
+            "quick_scan_end": {"$ref": "#/$defs/time_or_null", "x-null": "never, or not collected yet", "x-source": "Get-MpComputerStatus QuickScanEndTime", "x-built": "exists"},
+            "full_scan_end": {"$ref": "#/$defs/time_or_null", "x-null": "never, or not collected yet", "x-source": "Get-MpComputerStatus FullScanEndTime", "x-built": "exists"},
+            "tamper_off_accepted": {"type": "boolean", "x-null": "never null; absent means an older writer that does not report it", "x-source": "signed configuration [defender] tamper_off_accepted (absent: false)", "x-built": "exists", "description": "Optional. true: the owner accepted Tamper Protection off in the signed configuration. The panel then adds the fact line \"Tamper Protection: off (owner's choice in the signed configuration)\" while tamper is off; the state itself is still shown as off, never as fine."},
+            "preferences": {
+              "type": "object", "x-block": true, "required": ["status"],
+              "properties": {
+                "status": {"$ref": "#/$defs/block_status"},
+                "reason": {"$ref": "#/$defs/reason"},
+                "read_at": {"$ref": "#/$defs/time", "x-null": "never null; absent means an older writer that does not report it", "x-source": "time the shown Get-MpPreference reading was taken", "x-built": "exists", "description": "Optional. unit: UTC, seconds. The panel always prints it, and shows the settings as last known when it is more than 300 s before written, or absent."},
+                "cloud_block_level": {"enum": ["default", "moderate", "high", "high_plus", "zero_tolerance", "unknown"], "x-source": "Get-MpPreference CloudBlockLevel (0, 1, 2, 4, 6)", "x-built": "exists", "description": "unknown: not reported, or a value outside the documented set (the reason names it)."},
+                "cloud_membership": {"enum": ["off", "basic", "advanced", "unknown"], "x-source": "Get-MpPreference MAPSReporting (0, 1, 2)", "x-built": "exists", "description": "unknown: not reported, or a value outside the documented set (the reason names it)."},
+                "network_protection": {"enum": ["off", "block", "audit", "unknown"], "x-source": "Get-MpPreference EnableNetworkProtection (0, 1, 2)", "x-built": "exists", "description": "unknown: not reported, or a value outside the documented set (the reason names it)."},
+                "pua": {"enum": ["off", "block", "audit", "unknown"], "x-source": "Get-MpPreference PUAProtection (0, 1, 2)", "x-built": "exists", "description": "Potentially unwanted application protection. unknown: not reported, or a value outside the documented set (the reason names it)."},
+                "cfa": {"enum": ["off", "block", "audit", "block_disk", "audit_disk", "unknown"], "x-source": "Get-MpPreference EnableControlledFolderAccess (0, 1, 2, 3, 4)", "x-built": "exists", "description": "Controlled folder access. block_disk (3) blocks disk-sector writes only: protected-folder writes are then neither blocked nor recorded. audit_disk (4) audits disk-sector writes only. unknown: not reported, or a value outside the documented set (the reason names it)."}
+              },
+              "if": {"properties": {"status": {"const": "collected"}}},
+              "then": {"required": ["cloud_block_level", "cloud_membership", "network_protection", "pua", "cfa"]},
+              "x-null": "never null; absent means an older writer that does not report it",
+              "x-source": "Get-MpPreference (posture.defender_preferences), read by the service every 5 min", "x-built": "exists",
+              "description": "Optional. Defender settings read with Get-MpPreference, in their own read: unknown, with the reason, when that read failed or has not answered, whatever the rest of the Defender block shows. Kept (x-kept) when the Defender block itself is unknown."
+            }
+          },
+          "if": {"properties": {"status": {"const": "collected"}}},
+          "then": {"required": ["realtime", "realtime_event", "tamper", "mode", "engine", "platform", "quick_scan_end", "full_scan_end"]},
+          "x-built": "exists"
+        },
+        "bitlocker": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "volumes": {
+              "type": "array", "maxItems": 8,
+              "items": {
+                "type": "object", "required": ["mount", "protection", "method", "protectors"],
+                "properties": {
+                  "mount": {"type": "string", "pattern": "^[A-Z]:$"},
+                  "protection": {"enum": ["on", "off", "suspended", "unknown"]},
+                  "method": {"enum": ["xts_aes_128", "xts_aes_256", "aes_cbc_128", "aes_cbc_256", "hardware", "none", "unknown"]},
+                  "protectors": {"type": "array", "maxItems": 8, "items": {"enum": ["tpm", "tpm_pin", "tpm_startup_key", "recovery_password", "recovery_key", "password", "startup_key", "other"]}},
+                  "protectors_reported": {"type": "boolean", "x-null": "never null; absent means not known whether the read could report protectors (an older writer): the panel then reads an empty list as none when protection is off and as not reported otherwise", "x-source": "the read used: true for Win32_EncryptableVolume (lists key protectors), false for the shell property System.Volume.BitLockerProtection (cannot)", "x-built": "exists", "description": "Optional. Whether the read that produced this volume can report key protectors. false: it cannot, so protectors is empty and says nothing (shown as not reported by this read, whatever the protection state). true: protectors is the full list as read, and an empty list means none."}
+                }
+              }
+            }
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["volumes"]},
+          "x-source": "Win32_EncryptableVolume (administrators only), otherwise the Windows shell property System.Volume.BitLockerProtection (no elevation), read by the service", "x-built": "exists", "description": "Filled when readable: from Win32_EncryptableVolume when it answers, otherwise from the shell property, which gives the protection state only (method unknown, protectors empty with protectors_reported false, as the reason says; a state it cannot map with certainty is unknown with the raw value in the reason). unknown, with the reason, when neither can be read. Not yet verified under the restricted service account."
+        },
+        "account": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "name": {"type": "string", "maxLength": 64, "x-source": "owner account name from the signed config"},
+            "is_admin": {"type": ["boolean", "null"], "x-null": "unknown"},
+            "min_password_length": {"type": ["integer", "null"], "minimum": 0, "maximum": 256, "x-unit": "characters", "x-null": "unknown"},
+            "lockout_threshold": {"type": ["integer", "null"], "minimum": 0, "maximum": 999, "x-unit": "failed attempts (0 = never locks)", "x-null": "unknown"},
+            "lockout_minutes": {"type": ["integer", "null"], "minimum": 0, "maximum": 99999, "x-unit": "min", "x-null": "unknown"},
+            "hello": {"enum": ["pin_set", "not_set", "unknown"]}
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["name", "is_admin", "min_password_length", "lockout_threshold", "lockout_minutes", "hello"]},
+          "x-source": "NetUserGetLocalGroups (Administrators membership of the owner account named in the signed config) and NetUserModalsGet, read by the service", "x-built": "exists", "description": "not_collected until the signed configuration names the owner account ([panel] owner_account). Filled when readable; a read that fails leaves its fields null with the reason, and the block is unknown, with the reason, when neither read answers. hello is always unknown: Windows Hello state is not read. Not yet verified under the restricted service account."
+        },
+        "controls": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "items": {
+              "type": "array", "maxItems": 64,
+              "items": {
+                "type": "object", "required": ["id", "name", "kind", "requested", "effective", "verified", "restore_point", "rollback_tested", "note"],
+                "properties": {
+                  "id": {"$ref": "#/$defs/ident"},
+                  "name": {"type": "string", "maxLength": 160},
+                  "kind": {"enum": ["asr_rule", "audit_policy", "registry_policy", "defender_preference", "defender_exclusion", "other"]},
+                  "requested": {"enum": ["block", "audit", "warn", "on", "off", "high", "high_plus", "block_disk", "exclude", null], "x-null": "not requested through wardbook"},
+                  "effective": {"enum": ["block", "audit", "warn", "on", "off", "default", "moderate", "high", "high_plus", "zero_tolerance", "block_disk", "audit_disk", "excluded", "not_excluded", "pending", "not_in_effect", "unknown"]},
+                  "verified": {"$ref": "#/$defs/time_or_null", "x-null": "never verified"},
+                  "restore_point": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967295, "x-null": "not managed by wardbook"},
+                  "rollback_tested": {"$ref": "#/$defs/time_or_null", "x-null": "rollback never tested", "x-source": "control ledger history", "x-built": "exists"},
+                  "note": {"type": ["string", "null"], "maxLength": 400, "x-null": "none"},
+                  "observation": {
+                    "type": ["object", "null"], "x-null": "no observation recorded for the transaction the row is about (absent: an older writer)",
+                    "x-source": "control ledger: the newest apply_observation or rollback_observation (control-observe) of the applied transaction, else of the one rolled back last", "x-built": "exists",
+                    "description": "Optional. Recorded by control-observe; nothing compares context or same_as_before. An apply observation of a transaction since rolled back is not sent.",
+                    "required": ["phase", "at", "matches", "same_as_before", "context", "context_note"],
+                    "properties": {
+                      "phase": {"enum": ["apply", "rollback"]},
+                      "at": {"$ref": "#/$defs/time_or_null", "x-null": "time not readable in the entry"},
+                      "matches": {"type": ["boolean", "null"], "x-null": "not recorded in the entry", "description": "Whether the read-back was the state expected for the phase."},
+                      "same_as_before": {"type": ["boolean", "null"], "x-null": "not compared: the apply phase, or a rollback observation from a helper that does not record it", "description": "Rollback phase: whether the provider observation equals the plan's provider_before. Only control-proof in a guest enforces it."},
+                      "context": {
+                        "type": ["object", "null"], "x-null": "no event counts: none recorded for this control, or not read (context_note says which)",
+                        "required": ["since", "counts"],
+                        "properties": {
+                          "since": {"$ref": "#/$defs/time", "description": "Start of the count: the operating-system start that followed the change."},
+                          "counts": {
+                            "type": "array", "maxItems": 8,
+                            "items": {
+                              "type": "object", "required": ["id", "count", "at_least"],
+                              "properties": {
+                                "id": {"type": "integer", "minimum": 0, "maximum": 99999, "description": "Event id in the CodeIntegrity operational log."},
+                                "count": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+                                "at_least": {"type": "boolean", "description": "true: the query hit its cap; the count is a lower bound."},
+                                "lsass": {"type": "integer", "minimum": 0, "maximum": 1000000000, "description": "Optional (LSA protection). Events naming lsass.exe."},
+                                "other_process": {"type": "integer", "minimum": 0, "maximum": 1000000000, "description": "Optional (LSA protection). Events naming another process."},
+                                "process_not_named": {"type": "integer", "minimum": 0, "maximum": 1000000000, "description": "Optional (LSA protection). Events naming no process."}
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "context_note": {"type": ["string", "null"], "maxLength": 300, "x-null": "none", "description": "Why context is null when the counts were recorded as not read, or are in a form the writer does not read."}
+                    }
+                  },
+                  "skipped_observations": {
+                    "type": ["integer", "null"], "minimum": 1, "maximum": 1000000000, "x-null": "the applied transaction passed over no observation (absent: an older writer)",
+                    "x-source": "control ledger: skipped_records.count in the apply_intent of the applied transaction (memory integrity)", "x-built": "exists",
+                    "description": "Optional. How many memory-integrity observations this tool could not read the newest apply passed over (memory_integrity_skip_through in the signed configuration). Context only: it never makes the row pass."
+                  },
+                  "would_block": {
+                    "type": ["object", "null"], "x-null": "the applied transaction's plan carried no would-block report, or an older helper applied it (absent: an older writer)",
+                    "x-source": "control ledger: would_block_summary in the apply_intent of the applied transaction", "x-built": "exists",
+                    "description": "Optional. The counts of the signed would-block report the newest apply was made with. Only evidence with events above 0 is a finding. Never a program's text.",
+                    "required": ["status", "events", "programs", "days", "start", "end", "complete", "reason"],
+                    "properties": {
+                      "status": {"enum": ["evidence", "incomplete", "no_evidence", "not_measurable", "not_recorded"], "description": "not_recorded: the apply recorded that it could not build the summary, or recorded it in a form the writer does not read (reason says which)."},
+                      "events": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000, "x-null": "not_recorded", "description": "Records counted in the window."},
+                      "programs": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000, "x-null": "not_recorded", "description": "Programs (or plug-ins) counted, shown and not shown in the report."},
+                      "days": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000, "x-null": "not_recorded", "description": "Whole days of the report window."},
+                      "start": {"$ref": "#/$defs/time_or_null", "x-null": "not_recorded"},
+                      "end": {"$ref": "#/$defs/time_or_null", "x-null": "not_recorded"},
+                      "complete": {"type": ["boolean", "null"], "x-null": "not_recorded", "description": "Whether the journal covered the source channel for the whole window."},
+                      "reason": {"type": ["string", "null"], "maxLength": 300, "x-null": "a summary was recorded", "description": "Why status is not_recorded."}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["items"]},
+          "x-source": "policy helper read() and observation(), control ledger", "x-built": "exists"
+        }
+      }
+    },
+    "programs": {
+      "type": "object", "required": ["app_control", "outbound"],
+      "properties": {
+        "app_control": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "mode": {"enum": ["enforced", "audit", "off"]},
+            "mode_note": {"type": ["string", "null"], "maxLength": 300, "x-null": "none"},
+            "policy": {"type": "string", "maxLength": 160},
+            "digest": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "x-null": "unknown"},
+            "applied": {"$ref": "#/$defs/time_or_null", "x-null": "unknown"},
+            "blocked_24h": {"$ref": "#/$defs/count_or_null", "x-null": "unknown"},
+            "would_block_24h": {"$ref": "#/$defs/count_or_null", "x-null": "unknown"},
+            "pending": {"type": "array", "maxItems": 24, "items": {"$ref": "#/$defs/pending_program"}, "x-source": "appcontrol programs_app_control: report entries of wardbook's policy, blocked first, then would-block without a rule, newest first", "description": "Lowered from 32 to 24 items when the optional fields were added (size budget)."},
+            "allow_list": {
+              "type": "array", "maxItems": 24,
+              "items": {
+                "type": "object", "required": ["rule", "subject", "scope", "added", "approval"],
+                "properties": {
+                  "rule": {"enum": ["publisher", "hash", "path"]},
+                  "subject": {"type": "string", "maxLength": 160},
+                  "scope": {"type": "string", "maxLength": 300},
+                  "added": {"$ref": "#/$defs/time_or_null", "x-null": "unknown"},
+                  "approval": {"$ref": "#/$defs/approval_or_null"},
+                  "path": {"type": ["string", "null"], "maxLength": 300, "x-null": "no single file: a publisher rule covers every file its certificate signs", "x-source": "hash rule: path of the report entry with that sha256", "description": "Optional. Full path of the file a hash rule was proposed from: its drive form when recorded_path is set."},
+                  "recorded_path": {"type": ["string", "null"], "maxLength": 300, "x-null": "path is the form the event recorded, or there is no path (absent: an older writer)", "description": "Optional. The \\Device\\HarddiskVolumeN\\... path the event recorded, when path is its drive form."},
+                  "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "x-null": "not a hash rule", "x-source": "proposed_rules[].sha256", "description": "Optional. SHA-256 of the file a hash rule allows."},
+                  "publisher": {"$ref": "#/$defs/claimed_name", "x-source": "proposed_rules[].publisher"},
+                  "issuer": {"$ref": "#/$defs/claimed_name", "x-null": "not recorded, or not a publisher rule", "x-source": "proposed_rules[].issuer", "description": "Optional. Certificate issuer name as written in the event. A name is a claim, not proof: see verified."},
+                  "verified": {"$ref": "#/$defs/verified"},
+                  "files": {"$ref": "#/$defs/count", "x-unit": "distinct files seen that the rule would allow", "x-source": "proposed_rules[].files_covered (publisher) or files (hash)", "description": "Optional."},
+                  "flags": {"$ref": "#/$defs/app_flags"},
+                  "status": {"enum": ["proposed", "needs_review"], "x-source": "needs_review when any flag in the review set is present", "description": "Optional. proposed: a routine rule, nothing needs review (approval is shown separately). needs_review: a reason needs the owner's review (see flags)."}
+                }
+              },
+              "x-source": "appcontrol programs_app_control: report proposed_rules, deduplicated", "description": "Lowered from 64 to 24 items when the optional fields were added (size budget)."
+            },
+            "omitted": {"$ref": "#/$defs/app_omitted"}
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["mode", "mode_note", "policy", "digest", "applied", "blocked_24h", "would_block_24h", "pending", "allow_list"]},
+          "x-source": "wardbook.appcontrol.programs_app_control (audit mode only); CodeIntegrity 3076/3077/3089/3099", "x-built": "exists",
+          "description": "Filled by the writer from the App Control learner. Audit mode: nothing is blocked, the counts are would-have-been-blocked reports and the rules are proposals. unknown, with the reason, when the learner failed or its block could not be built."
+        },
+        "outbound": {
+          "type": "object", "x-block": true, "required": ["status"],
+          "properties": {
+            "status": {"$ref": "#/$defs/block_status"},
+            "reason": {"$ref": "#/$defs/reason"},
+            "mode": {"enum": ["enforced", "audit", "off"]},
+            "mode_note": {"type": ["string", "null"], "maxLength": 300, "x-null": "none"},
+            "applied": {"$ref": "#/$defs/time_or_null", "x-null": "not applied (learning): no firewall rule exists", "x-source": "time the approved list was applied; outbound learning mode always null"},
+            "blocked_24h": {"$ref": "#/$defs/count_or_null", "x-null": "unknown"},
+            "pending": {
+              "type": "array", "maxItems": 24, "description": "Lowered from 32 to 24 items when the optional fields were added (size budget).",
+              "items": {
+                "type": "object", "required": ["program", "path", "signer", "signer_status", "remote_ip", "remote_port", "protocol", "attempts", "first_seen", "seq"],
+                "properties": {
+                  "program": {"type": "string", "maxLength": 160, "description": "File name of the program."},
+                  "path": {"type": "string", "maxLength": 300, "description": "Full program path (drive path when resolved, else the device path)."},
+                  "recorded_path": {"type": ["string", "null"], "maxLength": 300, "x-null": "path is the form the connection record holds (absent: an older writer)", "description": "Optional. The \\Device\\HarddiskVolumeN\\... path the record holds, when path is the drive path it was resolved to; its end kept when longer."},
+                  "signer": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded"},
+                  "signer_status": {"$ref": "#/$defs/signer_status"},
+                  "remote_ip": {"type": ["string", "null"], "pattern": "^[0-9A-Fa-f:.]{2,45}$", "x-null": "aggregated: no single address (destination_kind says how; null is allowed only when destination_kind is present and not exact)"},
+                  "remote_port": {"type": "integer", "minimum": 0, "maximum": 65535},
+                  "protocol": {"enum": ["tcp", "udp", "icmp", "other"]},
+                  "attempts": {"$ref": "#/$defs/count"},
+                  "first_seen": {"$ref": "#/$defs/time"},
+                  "seq": {"type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991, "x-null": "no journal entry"},
+                  "destination_kind": {"enum": ["exact", "prefix", "scope", "port_bucket", "untracked"], "x-source": "would_have_been_blocked rows[].destination_kind (bucket = port_bucket)", "description": "Optional. exact: remote_ip is the one address. prefix: an aggregated /24 or /48 range. scope: an aggregated address scope (private, global, ...). port_bucket: more than 32 ports, aggregated per protocol (remote_port is then 0). untracked: connections of programs without a slot."},
+                  "flags": {"$ref": "#/$defs/outbound_flags"},
+                  "status": {"$ref": "#/$defs/outbound_status"}
+                },
+                "if": {"properties": {"destination_kind": {"const": "exact"}}}, "then": {"properties": {"remote_ip": {"type": "string"}}}
+              }
+            },
+            "allow_list": {
+              "type": "array", "maxItems": 32,
+              "items": {
+                "type": "object", "required": ["program", "destination", "added", "approval"],
+                "properties": {
+                  "program": {"type": "string", "maxLength": 160, "description": "File name of the program (older writers: free text)."},
+                  "destination": {"type": "string", "maxLength": 200},
+                  "added": {"$ref": "#/$defs/time_or_null", "x-null": "no rule"},
+                  "approval": {"$ref": "#/$defs/approval_or_null"},
+                  "path": {"type": ["string", "null"], "maxLength": 300, "x-null": "the connection records name no program", "x-source": "proposals[].path", "description": "Optional. Full program path (drive path when resolved, else the device path); cut at the start, keeping the file name, when longer."},
+                  "recorded_path": {"type": ["string", "null"], "maxLength": 300, "x-null": "path is the form the connection record holds, or there is no path (absent: an older writer)", "description": "Optional. The \\Device\\HarddiskVolumeN\\... path the record holds, when path is the drive path it was resolved to; its end kept when longer."},
+                  "signer": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded", "x-source": "proposals[].signature.signer_claimed (Sysmon process-start report)", "x-built": "exists", "description": "Optional; absent: an older writer that does not report it. The signer name as Sysmon's process-start report claimed it: a CLAIM, never verified by wardbook (Sysmon checked the signature, wardbook did not, and the event carries no certificate hash). Same meaning as pending[].signer."},
+                  "signer_status": {"$ref": "#/$defs/signer_status", "x-source": "proposals[].signature.state as Sysmon reported it", "x-built": "exists", "description": "Optional; absent: an older writer that does not report it. Whether Sysmon reported the signature valid (valid), not signed (not_signed), signed but not valid (invalid), or nothing usable (unknown: not recorded, a conflict, or expired history). Sysmon's report, not wardbook's check. Same meaning as pending[].signer_status."},
+                  "flags": {"$ref": "#/$defs/outbound_flags"},
+                  "status": {"$ref": "#/$defs/outbound_status"}
+                }
+              },
+              "description": "Lowered from 64 to 32 items when the optional fields were added (size budget)."
+            },
+            "omitted": {"$ref": "#/$defs/outbound_omitted"}
+          },
+          "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["mode", "mode_note", "applied", "blocked_24h", "pending", "allow_list"]},
+          "x-source": "wardbook.outbound.programs_outbound (learning mode only); Security 5156/5157", "x-built": "exists",
+          "description": "Filled by the writer from the outbound learner. Learning mode: nothing is blocked, no firewall rule is created, the list is proposals. unknown, with the reason, when the learner failed or its block could not be built."
+        }
+      }
+    },
+    "jobs": {
+      "type": "object", "x-block": true, "required": ["status"],
+      "properties": {
+        "status": {"$ref": "#/$defs/block_status"},
+        "reason": {"$ref": "#/$defs/reason"},
+        "items": {
+          "type": "array", "maxItems": 16,
+          "items": {
+            "type": "object", "required": ["job", "kind", "tool", "status", "run_id", "started", "finished", "interval_seconds", "summary", "findings"],
+            "properties": {
+              "job": {"$ref": "#/$defs/ident"},
+              "kind": {"enum": ["backup", "advisories", "integrity", "inventory", "malware", "other"]},
+              "tool": {"type": "string", "maxLength": 160},
+              "status": {"enum": ["completed", "failed", "interrupted", "not_configured", "acknowledged", "running"]},
+              "run_id": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9_.:-]{1,64}$", "x-null": "never run"},
+              "started": {"$ref": "#/$defs/time_or_null", "x-null": "never run"},
+              "finished": {"$ref": "#/$defs/time_or_null", "x-null": "no completion record"},
+              "interval_seconds": {"type": ["integer", "null"], "minimum": 1, "maximum": 31536000, "x-unit": "s", "x-null": "not scheduled"},
+              "summary": {"type": ["string", "null"], "maxLength": 400, "x-null": "none"},
+              "findings": {
+                "type": ["array", "null"], "maxItems": 16, "x-null": "not applicable to this job, or the run did not finish",
+                "items": {
+                  "type": "object", "required": ["id", "package", "severity"],
+                  "properties": {
+                    "id": {"type": "string", "maxLength": 64},
+                    "package": {"type": "string", "maxLength": 160},
+                    "severity": {"enum": ["critical", "high", "medium", "low", "unknown"]}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "if": {"properties": {"status": {"const": "collected"}}}, "then": {"required": ["items"]},
+      "x-source": "query jobs, advisories, integrity; interval_seconds from job events", "x-built": "exists"
+    }
+  },
+  "$defs": {
+    "time": {"type": "string", "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", "x-unit": "UTC, seconds"},
+    "time_or_null": {"type": ["string", "null"], "format": "date-time", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", "x-unit": "UTC, seconds"},
+    "block_status": {"enum": ["collected", "unknown", "not_collected", "not_applicable"], "description": "collected: facts below are from this write. unknown: the writer tried and could not read them (reason says why). not_collected: the writer does not collect them (turned off or not configured). not_applicable: they do not exist on this PC."},
+    "reason": {"type": ["string", "null"], "maxLength": 300, "x-null": "no reason given"},
+    "count": {"type": "integer", "minimum": 0, "maximum": 1000000000},
+    "count_or_null": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000},
+    "seq0": {"type": "integer", "minimum": 0, "maximum": 9007199254740991},
+    "ident": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,64}$"},
+    "event": {"type": "string", "pattern": "^[A-Za-z0-9_]{1,40}$"},
+    "ip": {"type": "string", "pattern": "^[0-9A-Fa-f:.]{2,45}$"},
+    "version_or_null": {"type": ["string", "null"], "pattern": "^[0-9]{1,6}(\\.[0-9]{1,6}){0,4}$"},
+    "alert_id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,32}$"},
+    "rule_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"},
+    "approval_or_null": {"type": ["string", "null"], "pattern": "^#[0-9]{1,9}$", "x-null": "not approved"},
+    "component": {"enum": ["security", "sysmon", "defender", "msi", "appx", "codeintegrity", "powershell", "powershellcore", "auditd", "dpkg", "scheduler", "delivery"]},
+    "signer_status": {"enum": ["valid", "not_signed", "invalid", "unknown"]},
+    "pending_program": {
+      "type": "object", "required": ["program", "path", "signer", "signer_status", "hash", "first_seen", "runs", "seq"],
+      "properties": {
+        "program": {"type": "string", "maxLength": 160, "description": "File name."},
+        "path": {"type": "string", "maxLength": 300, "description": "Full path of the file: its drive form when recorded_path is set, else the form the event recorded. Older writers: the drive form, then \"(recorded as ...)\", in this one field."},
+        "recorded_path": {"type": ["string", "null"], "maxLength": 300, "x-null": "path is the form the event recorded (absent: an older writer)", "description": "Optional. The \\Device\\HarddiskVolumeN\\... path the event recorded, when path is its drive form. The panel shows \"path (recorded as recorded_path)\" and takes the file name from path alone."},
+        "signer": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded", "description": "Kept for older writers. A name is a claim; new writers also send publisher and verified."},
+        "signer_status": {"$ref": "#/$defs/signer_status"},
+        "hash": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "x-null": "unknown", "description": "SHA-256 of the file (the identity a hash rule would use)."},
+        "first_seen": {"$ref": "#/$defs/time"},
+        "runs": {"$ref": "#/$defs/count"},
+        "seq": {"type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991, "x-null": "no journal entry"},
+        "proposal": {"enum": ["publisher", "hash", null], "x-null": "no safe rule can be proposed", "x-source": "report entries[].proposed_rule.level", "description": "Optional. How a rule for this file would be made: publisher (allows everything that certificate signs) or hash (this exact file only). Never by path."},
+        "publisher": {"$ref": "#/$defs/claimed_name", "x-source": "report entries[].publishers[0]"},
+        "issuer": {"$ref": "#/$defs/claimed_name", "x-source": "proposed_rule.issuer when the proposal is publisher", "description": "Optional. Certificate issuer name as written in the event. A name is a claim, not proof: see verified."},
+        "verified": {"$ref": "#/$defs/verified"},
+        "flags": {"$ref": "#/$defs/app_flags"},
+        "status": {"enum": ["proposed", "needs_review", "no_rule", "excluded"], "x-source": "report entries[].status and reasons", "description": "Optional. proposed: a publisher or hash rule is proposed and nothing else needs review. needs_review: a rule is proposed but a reason needs the owner's review (see flags). no_rule: no safe rule can be proposed; the file would be blocked once App Control enforces. excluded: not proposed here (inside the proposed developer folder, or reported by another policy)."}
+      }
+    },
+    "claimed_name": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded", "description": "Optional. Publisher name as written in the Code Integrity event (3089). A name is a claim, not proof: anyone can put any name in a certificate. Only verified says whether Windows verified the signature."},
+    "verified": {"type": "boolean", "x-source": "report entries[].signer_status == valid", "description": "Optional. true only when Windows verified the file's signature (3089: signature count above 0, verification error 0) and the file hash and both certificate hashes are recorded and the names are clean ASCII. false otherwise. Absent: treated as not verified."},
+    "outbound_status": {"enum": ["proposed", "needs_review", "excluded"], "x-source": "proposals[].rules[].status (needs-review becomes needs_review)", "description": "Optional. proposed: nothing needs review (a routine entry; approval is shown separately). needs_review: at least one reason needs the owner's review (see flags). excluded: never proposed (not seen in the window, every attempt blocked by Windows, or UDP 443)."},
+    "outbound_flags": {
+      "type": "array", "maxItems": 8, "uniqueItems": true, "x-null": "never null; empty means nothing noted",
+      "items": {"enum": ["user_writable", "folder_unknown", "non_ascii", "unresolved", "shared_host", "script_host", "signer_unknown", "new_program", "any_address"]},
+      "x-source": "proposals[].location, proposals[].reasons and the rule's remote_addresses",
+      "description": "Optional. Each value at most once. user_writable: a folder a normal user can write to (outside C:\\Windows and C:\\Program Files, or a writable folder inside C:\\Windows). folder_unknown: whether a normal user can write to the folder is not known: C:\\Program Files, assumed administrator-only from its name only, folder permissions not verified (user_writable and folder_unknown never both). non_ascii: the path holds characters outside printable ASCII (possible look-alike or invisible characters). unresolved: the device path is not tied to a drive letter, or no program was recorded. shared_host: a shared service host such as svchost.exe; the records do not name the service inside it. script_host: a script host such as python.exe; a rule would cover every script it runs. signer_unknown: no signer is recorded. new_program: first seen in the last 24 hours. any_address: the rule would allow any address or any port."
+    },
+    "outbound_omitted": {
+      "type": "object", "required": ["pending", "allow_list", "aggregated", "untracked_connections"],
+      "properties": {
+        "pending": {"$ref": "#/$defs/count", "x-unit": "addresses needing review that are not listed (over the list maximum or not an address)"},
+        "allow_list": {"$ref": "#/$defs/count", "x-unit": "proposals not listed (over the list maximum)"},
+        "aggregated": {"$ref": "#/$defs/count", "x-unit": "destinations aggregated into a prefix, scope or port bucket, not listed"},
+        "untracked_connections": {"$ref": "#/$defs/count", "x-unit": "connections in the window of programs without a slot (evicted or untracked)"}
+      },
+      "x-null": "never null; absent means the writer did not report it",
+      "x-source": "programs_outbound counts (today folded into mode_note)",
+      "description": "Optional. What the lists leave out."
+    },
+    "app_flags": {
+      "type": "array", "maxItems": 8, "uniqueItems": true, "x-null": "never null; empty means nothing noted",
+      "items": {"enum": ["user_writable", "folder_unknown", "non_ascii", "escaped", "no_hash", "unsigned", "signature_invalid", "signer_unknown", "blocked_by_windows", "developer_zone_candidate"]},
+      "x-source": "report entries[]: user_writable, sha256, signer_status, reasons, blocked_events; zone candidates",
+      "description": "Optional. Each value at most once. user_writable: in a folder a normal user can write to. folder_unknown: whether a normal user can write to the folder is not known from the path. non_ascii: the path or a name holds characters outside printable ASCII (possible look-alike). escaped: the path held characters that were escaped on recording. no_hash: no valid file hash is recorded. unsigned: Windows reported no signature. signature_invalid: Windows reported the signature invalid. signer_unknown: the signature could not be verified (count, result or certificate hashes not recorded, or a name not clean). blocked_by_windows: an enforcing policy really blocked it (3077). developer_zone_candidate: inside a build-output folder proposed as a developer folder."
+    },
+    "app_omitted": {
+      "type": "object", "required": ["pending", "allow_list", "evicted", "untracked"],
+      "properties": {
+        "pending": {"$ref": "#/$defs/count", "x-unit": "files of wardbook's policy not listed (over the list maximum or the report's entry limit)"},
+        "allow_list": {"$ref": "#/$defs/count", "x-unit": "proposed rules not listed (over the list maximum)"},
+        "evicted": {"$ref": "#/$defs/count", "x-unit": "files evicted from the learner's table (limits.entries_evicted)"},
+        "untracked": {"$ref": "#/$defs/count", "x-unit": "files that found no slot in the learner's table (limits.entries_untracked)"}
+      },
+      "x-null": "never null; absent means the writer did not report it",
+      "x-source": "programs_app_control counts (today folded into mode_note)",
+      "description": "Optional. What the lists leave out."
+    },
+    "row": {
+      "type": "object", "required": ["seq", "time", "kind", "action", "source", "event", "basis"],
+      "properties": {
+        "seq": {"type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991, "x-null": "summary row, no single journal entry"},
+        "time": {"$ref": "#/$defs/time", "x-source": "record occurred"},
+        "kind": {"enum": ["downloads", "installs", "software_changes", "executions", "outbound", "protection", "gap"]},
+        "action": {"$ref": "#/$defs/ident"},
+        "source": {"$ref": "#/$defs/ident"},
+        "event": {"type": ["string", "null"], "pattern": "^[A-Za-z0-9_]{1,40}$", "x-null": "no native event (service-generated)"},
+        "basis": {"enum": ["observed", "inferred", "reported", "unknown"]},
+        "image": {"type": ["string", "null"], "maxLength": 300, "x-null": "not applicable or not recorded"},
+        "pid": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967295, "x-null": "not recorded"},
+        "parent_pid": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967295, "x-null": "not recorded"},
+        "path": {"type": ["string", "null"], "maxLength": 300, "x-null": "not applicable"},
+        "origin_host": {"type": ["string", "null"], "maxLength": 253, "x-null": "not recorded"},
+        "package": {"type": ["string", "null"], "maxLength": 160, "x-null": "not applicable"},
+        "version": {"type": ["string", "null"], "maxLength": 80, "x-null": "not recorded"},
+        "previous_version": {"type": ["string", "null"], "maxLength": 80, "x-null": "not applicable"},
+        "interval_start": {"$ref": "#/$defs/time_or_null", "x-null": "not an interval record"},
+        "remote_ip": {"type": ["string", "null"], "pattern": "^[0-9A-Fa-f:.]{2,45}$", "x-null": "not applicable"},
+        "remote_port": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535, "x-null": "not applicable"},
+        "protocol": {"enum": ["tcp", "udp", "icmp", "other", null], "x-null": "not applicable"},
+        "first_seen": {"type": ["boolean", "null"], "x-null": "unknown (not an outbound row, the writer's program set is full, or local history has expired)", "x-built": "exists"},
+        "process_link": {"type": ["string", "null"], "maxLength": 160, "x-null": "no link attempted"},
+        "signer": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded by this source", "x-built": "needed"},
+        "signer_status": {"enum": ["valid", "not_signed", "invalid", "unknown", null], "x-null": "not recorded by this source", "x-built": "needed"},
+        "writer_sid": {"type": ["string", "null"], "pattern": "^S-1-[0-9]+(-[0-9]+){1,14}$", "x-null": "not applicable"},
+        "provider_form": {"enum": ["classic", "manifest", null], "x-null": "not applicable"},
+        "state": {"enum": ["enabled", "disabled", "degraded", "unknown", "unavailable", "healthy", null], "x-null": "not applicable"},
+        "count": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000, "x-null": "not a summary row"},
+        "text": {"type": ["string", "null"], "maxLength": 400, "x-null": "none"}
+      }
+    },
+    "alert": {
+      "type": "object", "required": ["id", "severity", "title", "rule", "opened", "meaning", "evidence", "advice"],
+      "properties": {
+        "id": {"$ref": "#/$defs/alert_id"},
+        "severity": {"enum": ["high", "medium", "low", "unknown"]},
+        "title": {"type": "string", "maxLength": 160},
+        "rule": {"$ref": "#/$defs/rule_id"},
+        "opened": {"$ref": "#/$defs/time"},
+        "meaning": {"type": "string", "maxLength": 800},
+        "evidence": {
+          "type": "array", "maxItems": 12,
+          "items": {
+            "type": "object", "required": ["seq", "source", "basis", "text"],
+            "properties": {
+              "seq": {"type": ["integer", "null"], "minimum": 1, "maximum": 9007199254740991, "x-null": "status fact, not a journal entry"},
+              "source": {"type": "string", "maxLength": 80},
+              "basis": {"enum": ["observed", "inferred", "reported", "unknown"]},
+              "text": {"type": "string", "maxLength": 400}
+            }
+          }
+        },
+        "advice": {"type": "array", "maxItems": 4, "items": {"type": "string", "maxLength": 300}},
+        "defender": {"$ref": "#/$defs/defender_threat"}
+      }
+    },
+    "defender_action": {"enum": ["quarantined", "removed", "cleaned", "blocked", "allowed", "none", "failed", "other", "not reported"], "description": "What Defender reported doing: quarantined, removed (deleted), cleaned, blocked, allowed (left in place), none (Defender's \"No action\"), failed (the action failed: 1118, 1119, 1008), other (\"User defined\" or a name the writer does not know), not reported (a detection without an action report yet)."},
+    "defender_threat": {
+      "type": "object", "required": ["threat_name", "basis", "severity_name", "action", "time", "files", "files_not_shown"],
+      "properties": {
+        "threat_name": {"type": ["string", "null"], "maxLength": 256, "x-null": "not recorded", "description": "Defender's threat name as the event wrote it, for example Trojan:Win32/Sabsik.FL.A!ml. Text from the event: shown as text only."},
+        "basis": {"enum": ["machine-learning", "behaviour", "not stated"], "description": "What the threat name says about how Defender decided, from the name only: machine-learning (the name ends in !ml), behaviour (its type is Behavior:), not stated (anything else). Never a certainty. Panel: \"Defender's label marks this as a machine-learning verdict.\" / \"Defender's label marks this as a behaviour-based verdict.\" / \"The label does not say how Defender decided.\""},
+        "severity_name": {"type": ["string", "null"], "maxLength": 64, "x-null": "not recorded", "description": "Defender's own severity name (Low, Moderate, High, Severe), as written in the event."},
+        "action": {"$ref": "#/$defs/defender_action", "description": "failed while any file's failure is not cleared by a later successful report for that same file (or a failure named no file, or a file beyond those tracked failed); otherwise the newest action Defender reported for this threat."},
+        "time": {"$ref": "#/$defs/time_or_null", "x-null": "not recorded", "description": "When the threat's facts last changed: a new file, a new action, a file detected again. A plain repeat does not move it."},
+        "files": {
+          "type": "array", "maxItems": 8, "x-source": "the alert's threat table: failed files first, then the most recently changed",
+          "items": {
+            "type": "object", "required": ["path", "action", "time"],
+            "properties": {
+              "path": {"type": "string", "maxLength": 300, "description": "A file the event named, as written (the file:_ prefix removed). Text from the event. When longer than 300 characters, its end (the file name) is kept: see cut."},
+              "action": {"$ref": "#/$defs/defender_action", "description": "The newest state Defender reported for this file: not reported means it was detected (again) and no action is reported since."},
+              "time": {"$ref": "#/$defs/time", "description": "When that state was reported."},
+              "cut": {"type": "boolean", "description": "Optional. true: the path was longer than 300 characters and only its end is shown, after an ellipsis."},
+              "escaped": {"type": "boolean", "description": "Optional. true: Defender's path list held characters that are not printable or was too long, so it is one escaped stand-in (\\x{...} for each such character), not split into files."},
+              "after_failure": {"enum": ["not reported", "allowed", "none", "other"], "description": "Optional, only when action is failed: what Defender reported for this file after the failure, which did not clear it (not reported: detected again). Only a later quarantined, removed, cleaned or blocked report clears a failure."},
+              "after_archive_member": {"type": "boolean", "description": "Optional. true: in Defender's list this entry came after a file inside an archive (\"->\"), whose name can contain \";\" and \":\", so it may be part of that file's name rather than a separate file."}
+            }
+          }
+        },
+        "files_not_shown": {"$ref": "#/$defs/count", "x-unit": "files tracked for this threat but not in files (wardbook alert-members lists each file the alert recorded)"},
+        "failed_files": {"$ref": "#/$defs/count", "x-unit": "files whose newest report is a failed action", "description": "Optional."},
+        "files_untracked": {"type": "boolean", "description": "Optional. true: Defender named more files for this threat than wardbook tracks for one alert (256); further new files are not tracked or counted (alert-members still lists up to 256 of them)."},
+        "failed_untracked": {"type": "boolean", "description": "Optional. true: Defender reported a failed action for a file beyond those tracked; the threat shows failed until the alert is closed."},
+        "other_kinds": {
+          "type": "array", "maxItems": 16, "uniqueItems": true,
+          "items": {"enum": ["process", "webfile", "regkey", "regkeyvalue", "service", "startup", "behavior", "cmdline", "amsi", "wmi", "other"]},
+          "description": "Optional. Kinds of the other items Defender named besides files (a process, a web file, a command line...). Only the kind is recorded, never the item's text."
+        }
+      },
+      "x-source": "wardbook.alerts threat table of a malware alert (Defender 1116 to 1119, 1006, 1008, 1015, 1160)",
+      "description": "Optional, malware alerts only. What Defender reported finding, where, and what it did."
+    }
+  }
+}

@@ -1,0 +1,30 @@
+[Unit]
+Description=Wardbook local audit coordinator
+After=local-fs.target
+
+[Service]
+Type=exec
+User=wardbook
+Group=wardbook
+WorkingDirectory=/var/lib/wardbook
+ExecStart=/opt/wardbook/venv/bin/python -I -B -m wardbook serve /var/lib/wardbook/journal --config /etc/wardbook/wardbook.toml --config-signers /etc/wardbook/allowed_signers
+Restart=on-failure
+RestartSec=15s
+TimeoutStopSec=120s
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/wardbook
+
+[Install]
+WantedBy=multi-user.target

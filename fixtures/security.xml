@@ -1,0 +1,6 @@
+<Events>
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System><Provider Name="Microsoft-Windows-Security-Auditing"/><EventID>5156</EventID><EventRecordID>42</EventRecordID><Channel>Security</Channel><TimeCreated SystemTime="2026-01-01T12:00:00Z"/></System>
+  <EventData><Data Name="Direction">%%14593</Data><Data Name="ProcessID">765</Data><Data Name="Application">C:\Fixture\sample.exe</Data><Data Name="DestAddress">192.0.2.42</Data><Data Name="DestPort">443</Data><Data Name="Protocol">6</Data></EventData>
+</Event>
+</Events>

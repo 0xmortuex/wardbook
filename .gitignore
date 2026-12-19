@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+
+# wardbook runtime data
+.wardbook*/
+*.seg
+*.pending
+*.orphan
+*.evtx
+*.key

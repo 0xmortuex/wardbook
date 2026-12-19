@@ -1,0 +1,12 @@
+{
+  "os": "windows",
+  "build": "synthetic-vm",
+  "captured": "2026-01-01T12:15:00Z",
+  "owners": {
+    "malware": ["defender"],
+    "process": [],
+    "firewall": ["windows-firewall", "fixture-second-owner"],
+    "dns": ["fixture-resolver"],
+    "audit": ["wardbook"]
+  }
+}

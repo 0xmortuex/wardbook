@@ -1,0 +1,15 @@
+{"os":"windows","source":"sysmon","event":"1","data":{"image":"C:\\Fixture\\hello.exe","pid":123,"process_guid":"p1","command_line":"sensitive fixture omitted"},"epoch":"fixture-host-1.boot-1","record":"1","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"security","event":"5156","data":{"direction":"outbound","remote_ip":"192.0.2.10","remote_port":443,"protocol":"tcp","pid":123},"epoch":"fixture-host-1.boot-1","record":"2","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"security","event":"5157","data":{"direction":"inbound","remote_ip":"192.0.2.30","remote_port":9000,"protocol":"tcp"},"epoch":"fixture-host-1.boot-1","record":"3","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"sysmon","event":"11","data":{"path":"C:\\Fixture\\local.txt","process_guid":"p1"},"epoch":"fixture-host-1.boot-1","record":"4","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"sysmon","event":"15","data":{"path":"C:\\Fixture\\document.txt:Zone.Identifier","origin_url":"https://example.org/document?fixture_token=omit"},"epoch":"fixture-host-1.boot-1","record":"5","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"browser","event":"download_completed","data":{"path":"C:\\Fixture\\report.pdf","origin_url":"https://example.org/report.pdf"},"epoch":"fixture-host-1.boot-1","record":"6","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"msi","event":"11707","data":{"package":"Fixture Editor","version":"1.0"},"epoch":"fixture-host-1.boot-1","record":"7","time":"2026-01-01T12:00:00Z"}
+{"os":"linux","source":"auditd","event":"EXECVE","data":{"image":"/opt/fixture/hello","pid":81},"epoch":"fixture-host-1.boot-1","record":"8","time":"2026-01-01T12:00:00Z"}
+{"os":"linux","source":"dpkg","event":"installed","data":{"package":"fixture-editor","version":"1.0"},"epoch":"fixture-host-1.boot-1","record":"9","time":"2026-01-01T12:00:00Z"}
+{"os":"linux","source":"inventory","event":"appeared","data":{"package":"fixture-addon","interval_start":"2026-01-01T10:00:00Z"},"epoch":"fixture-host-1.boot-1","record":"10","time":"2026-01-01T12:00:00Z"}
+{"os":"linux","source":"nftables","event":"decision","data":{"direction":"outbound","remote_ip":"2001:db8::2","protocol":"udp","decision":"deny"},"epoch":"fixture-host-1.boot-1","record":"11","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"defender","event":"protection_state","data":{"state":"disabled"},"epoch":"fixture-host-1.boot-1","record":"12","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"defender","event":"protection_state","data":{"state":"enabled"},"epoch":"fixture-host-1.boot-1","record":"13","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"defender","event":"protection_state","data":{},"epoch":"fixture-host-1.boot-1","record":"14","time":"2026-01-01T12:00:00Z"}
+{"os":"windows","source":"health","event":"coverage","data":{"source":"sysmon","state":"unavailable","interval_start":"2026-01-01T10:00:00Z","interval_end":"2026-01-01T11:00:00Z"},"epoch":"fixture-host-1.boot-1","record":"15","time":"2026-01-01T12:00:00Z"}

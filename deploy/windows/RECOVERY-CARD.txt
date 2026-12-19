@@ -1,0 +1,287 @@
+WARDBOOK RECOVERY CARD
+Memory integrity and LSA protection: how to turn them off again
+
+Print this card BEFORE you apply either change, and keep the paper.
+A file on a PC that does not start cannot be read.
+
+======================================================================
+1. WHAT THIS CARD IS, AND WHAT IS NOT TESTED
+======================================================================
+
+Wardbook can turn on two Windows protections that take effect at a
+restart and can change how Windows starts:
+
+    memory integrity     (wardbook control hvci-enable)
+    LSA protection       (wardbook control lsa-protection)
+
+This card says how each is turned off again when the restart goes
+wrong.
+
+UNTESTED. Every step in sections 4 and 5 is Microsoft's, taken from the
+Microsoft page named beside it by its letter (the pages are listed in
+section 7, as read in December 2026). The wardbook project has run NONE
+of them: not the Windows Recovery Environment step, not the registry
+steps by hand, not the opt-out tool. Wardbook's own rollback (section 3)
+is covered by the project's automated tests, which use stand-ins for
+Windows; this card claims no more than that for it. Nothing on this
+card is a promise that a step works on your PC.
+
+Where Microsoft's page leaves a question open, this card says so and
+does not fill the gap with a step of its own.
+
+Microsoft's warning about memory integrity [A]: "Some applications and
+hardware device drivers may be incompatible with memory integrity. This
+incompatibility can cause devices or software to malfunction and in
+rare cases may result in a boot failure (blue screen)."
+
+======================================================================
+2. BEFORE YOU RESTART
+======================================================================
+
+[ ] This card is printed.
+
+[ ] The signed plan file, its signature file and the allowed-signers
+    file are kept where you will find them. Wardbook's rollback needs
+    all three.
+
+[ ] You know how to reach the Windows Recovery Environment (Windows RE).
+    Microsoft lists these ways [C]:
+      - from the sign-in screen: select Shutdown, then hold the Shift
+        key while selecting Restart;
+      - in Windows: Start > Settings > Update & security > Recovery >
+        Advanced Startup > Restart now (the names are Microsoft's; they
+        can differ between Windows versions);
+      - start the PC from recovery media;
+      - a hardware recovery button, if the maker of the PC built one in.
+    Microsoft also says that Windows RE starts by itself after two
+    failed attempts to start Windows in a row [C].
+
+[ ] If the Windows drive is encrypted (BitLocker or device encryption):
+    the recovery key is at hand, on paper or on another device.
+    Microsoft: "When booted into the recovery environment, encrypted
+    files won't be accessible unless the user has the key to decrypt
+    the volume." [C]
+
+======================================================================
+3. WINDOWS STILL STARTS: USE WARDBOOK'S ROLLBACK
+======================================================================
+
+This is the way back to prefer. Run it the way you ran control-apply,
+from an elevated console:
+
+    python -I -B -m wardbook control-rollback <plan.json>
+        --approve <digest> --signers <allowed_signers>
+
+(one line; <digest> is the SHA-256 of the plan file that you approved)
+
+Then choose Restart, not Shut down: both protections are read by
+Windows when it starts, so the rollback takes effect at the next full
+start. After the restart:
+
+    python -I -B -m wardbook control-observe <plan.json>
+        --approve <digest> --signers <allowed_signers> --phase rollback
+
+If the rollback refuses, read its message: it does not guess. The
+signed plan's "rollback_operation" names the registry key, the value
+name and the value from before the apply, for an administrator to set
+by hand.
+
+Memory integrity only: if the rollback stops with "pre-state changed;
+automatic overwrite refused", Windows may have turned memory integrity
+off by itself (section 4, last part). Do not retry the rollback. Read
+the value the message is about and compare it with the plan's
+"rollback_operation".
+
+======================================================================
+4. MEMORY INTEGRITY: WINDOWS DOES NOT START, OR IS UNSTABLE
+======================================================================
+
+Microsoft's steps [A, section "Troubleshooting"], word for word:
+
+  "If you experience a critical error during boot or your system is
+  unstable after turning on memory integrity, you can recover using the
+  Windows Recovery Environment (Windows RE).
+
+  1. First, disable any policies that are used to enable VBS and memory
+     integrity, for example Group Policy.
+  2. Then, boot to Windows RE on the affected computer, see Windows RE
+     Technical Reference.                                          [C]
+  3. After logging in to Windows RE, set the memory integrity registry
+     key to off:
+     (the command follows; it is ONE line, wider than this paper)
+
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity" /v "Enabled" /t REG_DWORD /d 0 /f
+
+  4. Finally, restart your device."
+
+  The parts of that command, to check what you typed (this list is the
+  card's, the command is Microsoft's):
+    reg add
+    the key, in quotes, with no space in it and no line break:
+      HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\
+      HypervisorEnforcedCodeIntegrity
+    /v "Enabled"     the value name
+    /t REG_DWORD     the value type
+    /d 0             the data: 0 is off
+    /f               write without asking
+
+  Microsoft's note: "If you turned on memory integrity with UEFI lock,
+  you will need to disable Secure Boot to complete the Windows RE
+  recovery steps."
+
+  Microsoft also says, for a Windows that still starts: "If a device
+  driver fails to load or crashes at runtime, you might be able to
+  update the driver using Device Manager." [A]
+
+What wardbook did, so that you can judge these steps:
+  - Wardbook writes the value "Enabled" = 1 in exactly that key. It
+    writes no Group Policy, so step 1 concerns only policies that
+    someone else set.
+  - Wardbook sets no UEFI lock, and refuses to plan when one is set
+    (the "Locked" values). The note about Secure Boot then does not
+    apply to a change wardbook made.
+
+What Microsoft's page does not say (NOT TESTED by this project):
+  - It gives the command with the path HKLM\SYSTEM\CurrentControlSet
+    and does not say how, from Windows RE, the command reaches the
+    registry of the Windows installation on the disk and not the
+    registry of the recovery environment itself.
+  - Microsoft documents a command that loads a registry file from disk
+    under a temporary name ("reg load", page [E]). Page [E] does not
+    mention this recovery, and page [A] does not mention "reg load".
+    This card therefore gives no step built on it. If step 3 changes
+    nothing, this is the first thing to look into, with Microsoft's
+    pages [A], [C] and [E] in hand.
+  - The wardbook project will test exactly this step (Microsoft's step
+    3, from Windows RE, after a memory integrity apply) in its test
+    machine before it recommends either control on a real PC. Until
+    this card says that it was tested, it was not.
+
+Windows turning memory integrity off by itself: do not count on it.
+  Microsoft describes a safeguard in which Windows turns memory
+  integrity off after a crash during boot. It exists only while two
+  registry values, WasEnabledBy and EnabledBootId, are set, and only
+  for the first starts after enabling ("only available while BootId is
+  less than EnabledBootId + 3") [B]. Wardbook never sets these values;
+  Microsoft says that for high security systems they "should NOT be
+  set" [B]. They can be present from before wardbook's change: page
+  [B] is written for makers of PCs that turn memory integrity on.
+
+  It can also come back on. Microsoft: "In some versions of Windows,
+  the auto-disable functionality is designed to revert if the boot
+  failures continue even after memory integrity was turned off,
+  indicating that memory integrity was not the root cause of the
+  failures." [B]
+
+  If Windows did turn it off: do NOT apply memory integrity again
+  before the driver that Windows names (events 3087 in the log
+  Applications and Service Logs > Microsoft > Windows > CodeIntegrity >
+  Operational [B]) is updated or removed. By Microsoft's description
+  the safeguard is over after the first starts, and wardbook does not
+  set EnabledBootId again, so a second attempt over the same driver
+  can end in a Windows that does not start.
+
+  If you have already updated or removed the driver: wardbook
+  refuses the apply while its record still shows the switch-off. The
+  refusal prints the line to put under [controls]
+  (memory_integrity_retry = "<the transaction id the refusal names>");
+  sign the configuration and make a new plan.
+
+  If wardbook recorded after the earlier apply that neither
+  virtualization-based security nor memory integrity ran, it does not
+  refuse a second apply: that earlier apply never ran memory
+  integrity, so judge the second one yourself.
+
+======================================================================
+5. LSA PROTECTION
+======================================================================
+
+Windows still starts. Prefer wardbook's rollback (section 3): it writes
+the RunAsPPL value from before the apply back. Microsoft's steps by
+hand [D, section "Disable by using the registry"], word for word:
+
+  "1. Open the Registry Editor, or enter RegEdit.exe in the Run dialog,
+      and then go to the
+      HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa
+      registry key.
+   2. Open the RunAsPPL value, and set its data value to 00000000. Or
+      delete the RunAsPPL value.
+   3. If the protected processes light (PPL) feature was enabled with a
+      UEFI variable, use the Local Security Authority Protected Process
+      Opt-out tool to remove the UEFI variable.
+   4. Restart the computer."
+
+Windows does not start. Microsoft's page [D] gives NO step for turning
+LSA protection off from the Windows Recovery Environment. This card
+does not invent one. What page [D] describes as the effect of LSA
+protection is that plug-ins and drivers without a Microsoft signature
+are not loaded into the LSA ("smart card drivers, cryptographic
+plug-ins, and password filters"). Page [D] does not say whether Windows
+can fail to start because of it, and this project has not tested that.
+
+The UEFI variable (step 3 above):
+  - Wardbook writes RunAsPPL = 2, which Microsoft describes as "without
+    a UEFI variable", and refuses to plan over a RunAsPPL of 1 ("with a
+    UEFI variable") [D]. A change wardbook made therefore sets no UEFI
+    variable.
+  - If a UEFI variable exists from an earlier RunAsPPL of 1 or from a
+    policy "with UEFI Lock", no registry value removes it. Microsoft:
+    "You can use the Local Security Authority (LSA) Protected Process
+    Opt-out tool from the Microsoft Download Center to delete the UEFI
+    variable if the device is using Secure Boot." [D] The tool: [F].
+    "The Download Center offers two files named LsaPplConfig.efi. The
+    smaller file is for x86-based systems and the larger file is for
+    x64-based systems." [D]
+  - Page [D] gives no numbered steps for running the tool, and this
+    card adds none. Follow Microsoft's own instructions that come with
+    the tool [F]. NOT TESTED by this project.
+  - The tool is NOT a way back for a PC that does not start. Its
+    instructions [F] begin in a running Windows: the RunAsPPL value is
+    turned off first, then, from an elevated Command Prompt, the tool
+    is copied to the EFI system partition and registered as a one-time
+    boot option; it does its work at the restart that follows.
+  - Microsoft's caution: "When Secure Boot is turned off, all the
+    Secure Boot and UEFI-related configurations are reset. You should
+    turn off Secure Boot only when all other means to disable LSA
+    protection fail." [D]
+
+How to see whether LSASS runs protected [D]: Event Viewer > Windows
+Logs > System, the WinInit event "12: LSASS.exe was started as a
+protected process with level: 4".
+
+======================================================================
+6. THE OTHER WARDBOOK SETTINGS (DEFENDER)
+======================================================================
+
+The Defender settings are not what this card is for; this is only where
+to look. Each one is undone by wardbook's rollback (the command in
+section 3, with that setting's plan). If wardbook itself does not work:
+every signed plan carries a "rollback_operation" that names the single
+Set-MpPreference or Remove-MpPreference call, with its parameter and
+value, that puts the setting back. Open the plan file in a text editor
+and look for "rollback_operation".
+
+======================================================================
+7. SOURCES (Microsoft; read in December 2026)
+======================================================================
+
+[A] Enable memory integrity
+    https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity
+
+[B] Memory integrity default enablement (hardware makers' page)
+    https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-hvci-enablement
+
+[C] Windows Recovery Environment (Windows RE) technical reference
+    https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/windows-recovery-environment--windows-re--technical-reference
+
+[D] Configure added LSA protection
+    https://learn.microsoft.com/en-us/windows-server/security/credentials-protection-and-management/configuring-additional-lsa-protection
+
+[E] reg load
+    https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/reg-load
+
+[F] Local Security Authority (LSA) Protected Process Opt-out tool
+    https://www.microsoft.com/download/details.aspx?id=40897
+
+Microsoft changes its pages. If a page says something else than this
+card, the page is right and the card is out of date.

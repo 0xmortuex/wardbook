@@ -1,0 +1,1355 @@
+{
+ "schema": 1,
+ "written": "2026-11-29T14:18:05Z",
+ "sequence": 2203,
+ "interval_seconds": 10,
+ "service": {
+  "phase": "running",
+  "heartbeat": "2026-11-29T14:18:00Z",
+  "pid": 5124,
+  "started": "2026-11-27T07:12:03Z",
+  "config_revision": "e41b0000000000000000000000000000000000000000000000000000000092c0",
+  "scm": {
+   "status": "collected",
+   "reason": null,
+   "state": "running"
+  },
+  "components": [
+   {
+    "name": "security",
+    "state": "reading",
+    "updated": "2026-11-29T14:17:58Z",
+    "reason": null,
+    "last_failure": {
+     "reason": "source_log_cleared: bookmarked record 912044 no longer holds the same event",
+     "at": "2026-11-29T02:10:03Z"
+    }
+   },
+   {
+    "name": "sysmon",
+    "state": "reading",
+    "updated": "2026-11-29T14:18:00Z",
+    "reason": null,
+    "last_failure": {
+     "reason": "OSError: subscription reset by Event Log service",
+     "at": "2026-11-25T23:02:10Z"
+    }
+   },
+   {
+    "name": "defender",
+    "state": "reading",
+    "updated": "2026-11-29T14:18:00Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "msi",
+    "state": "reading",
+    "updated": "2026-11-29T14:18:00Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "scheduler",
+    "state": "running",
+    "updated": "2026-11-29T14:18:00Z",
+    "reason": null,
+    "last_failure": null
+   },
+   {
+    "name": "delivery",
+    "state": "degraded",
+    "updated": "2026-11-29T14:16:40Z",
+    "reason": "custody_unavailable: OSError: exchange share not reachable",
+    "last_failure": {
+     "reason": "OSError: exchange share not reachable",
+     "at": "2026-11-27T09:30:12Z"
+    }
+   }
+  ]
+ },
+ "recent_writes": [
+  {
+   "written": "2026-11-29T14:14:05Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:14:15Z",
+   "rows": 3
+  },
+  {
+   "written": "2026-11-29T14:14:25Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:14:35Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:14:45Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:14:55Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:15:05Z",
+   "rows": 2
+  },
+  {
+   "written": "2026-11-29T14:15:15Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:15:25Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:15:35Z",
+   "rows": 3
+  },
+  {
+   "written": "2026-11-29T14:15:45Z",
+   "rows": 2
+  },
+  {
+   "written": "2026-11-29T14:15:55Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:16:05Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:16:15Z",
+   "rows": 2
+  },
+  {
+   "written": "2026-11-29T14:16:25Z",
+   "rows": 2
+  },
+  {
+   "written": "2026-11-29T14:16:35Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:16:45Z",
+   "rows": 4
+  },
+  {
+   "written": "2026-11-29T14:16:55Z",
+   "rows": 4
+  },
+  {
+   "written": "2026-11-29T14:17:05Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:17:15Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:17:25Z",
+   "rows": 0
+  },
+  {
+   "written": "2026-11-29T14:17:35Z",
+   "rows": 2
+  },
+  {
+   "written": "2026-11-29T14:17:45Z",
+   "rows": 1
+  },
+  {
+   "written": "2026-11-29T14:17:55Z",
+   "rows": 3
+  },
+  {
+   "written": "2026-11-29T14:18:05Z",
+   "rows": 2
+  }
+ ],
+ "integrity": {
+  "chain": {
+   "status": "collected",
+   "reason": null,
+   "result": "ok",
+   "checked_at": "2026-11-27T07:12:05Z",
+   "sequence": 48102,
+   "segments": 376,
+   "pending": 1,
+   "digest": "9e440ab1c6d277300000000000000000000000000000000000000000000008f1",
+   "assurance": "local chain only",
+   "verified_prefix": 41022,
+   "verified_prefix_time": "2026-11-27T09:15:44Z"
+  },
+  "checkpoints": {
+   "status": "collected",
+   "reason": null,
+   "last_receipt": "2026-11-27T09:15:44Z",
+   "receipts_24h": [],
+   "expected_every_seconds": 900
+  },
+  "gaps": [
+   {
+    "seq": 47660,
+    "source": "security",
+    "action": "log_cleared",
+    "start": "2026-11-29T02:09:58Z",
+    "end": "2026-11-29T02:09:58Z",
+    "reason": "Security 1102: the Security log was cleared. Collection continues under generation g1."
+   },
+   {
+    "seq": 47662,
+    "source": "sysmon",
+    "action": "collector_unavailable",
+    "start": "2026-11-29T02:10:03Z",
+    "end": "2026-11-29T02:47:31Z",
+    "reason": "OSError: subscription failed. Records written in this interval may be missing."
+   },
+   {
+    "seq": null,
+    "source": "delivery",
+    "action": "unanchored_interval",
+    "start": "2026-11-27T09:15:44Z",
+    "end": null,
+    "reason": "No signed checkpoint since 27 Nov 09:15. Changes to the journal after seq 41,022 would not be detectable by the verifier."
+   }
+  ]
+ },
+ "record_strip": {
+  "status": "collected",
+  "reason": null,
+  "end": "2026-11-29T14:18:05Z",
+  "lanes": [
+   {
+    "source": "security",
+    "counts": [
+     50,
+     67,
+     61,
+     23,
+     49,
+     55,
+     34,
+     49,
+     50,
+     25,
+     42,
+     37,
+     60,
+     23,
+     62,
+     34,
+     39,
+     31,
+     35,
+     19,
+     23,
+     41,
+     28,
+     69,
+     28,
+     27,
+     33,
+     73,
+     26,
+     21,
+     27,
+     26,
+     64,
+     39,
+     57,
+     54,
+     58,
+     48,
+     48,
+     8,
+     7,
+     13,
+     18,
+     15,
+     17,
+     10,
+     17,
+     0,
+     11,
+     10,
+     13,
+     9,
+     18,
+     5,
+     12,
+     16,
+     17,
+     17,
+     5,
+     45,
+     19,
+     16,
+     9,
+     10,
+     12,
+     18,
+     13,
+     19,
+     56,
+     26,
+     53,
+     28,
+     60,
+     73,
+     26,
+     61,
+     64,
+     50,
+     59,
+     28,
+     58,
+     52,
+     26,
+     54,
+     175,
+     66,
+     50,
+     27,
+     68,
+     51,
+     46,
+     53,
+     74,
+     72,
+     67,
+     43
+    ]
+   },
+   {
+    "source": "sysmon",
+    "counts": [
+     104,
+     129,
+     51,
+     110,
+     420,
+     140,
+     206,
+     50,
+     100,
+     87,
+     366,
+     113,
+     151,
+     78,
+     64,
+     123,
+     94,
+     45,
+     114,
+     152,
+     64,
+     109,
+     107,
+     47,
+     126,
+     139,
+     153,
+     393,
+     75,
+     103,
+     142,
+     123,
+     140,
+     134,
+     93,
+     59,
+     145,
+     140,
+     152,
+     11,
+     34,
+     17,
+     25,
+     37,
+     16,
+     38,
+     24,
+     0,
+     0,
+     0,
+     30,
+     37,
+     31,
+     10,
+     54,
+     36,
+     110,
+     25,
+     27,
+     11,
+     25,
+     38,
+     33,
+     30,
+     64,
+     17,
+     111,
+     146,
+     126,
+     56,
+     64,
+     81,
+     57,
+     108,
+     43,
+     197,
+     144,
+     148,
+     97,
+     154,
+     118,
+     156,
+     128,
+     97,
+     84,
+     95,
+     145,
+     78,
+     355,
+     39,
+     126,
+     143,
+     146,
+     53,
+     67,
+     89
+    ]
+   },
+   {
+    "source": "defender",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "source": "msi",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "source": "scheduler",
+    "counts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ]
+ },
+ "activity": {
+  "status": "collected",
+  "reason": null,
+  "window_hours": 24,
+  "counts": {
+   "downloads": 1,
+   "installs": 1,
+   "executions": 3,
+   "outbound": 214,
+   "outbound_first_seen": 1
+  },
+  "omitted": 0,
+  "recent": [
+   {
+    "seq": 48098,
+    "time": "2026-11-29T14:02:15Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "sysmon",
+    "event": "1",
+    "basis": "observed",
+    "image": "C:\\Program Files\\NoteEdit\\noteedit.exe",
+    "pid": 6120,
+    "parent_pid": null,
+    "signer": "NoteEdit Project",
+    "signer_status": "valid",
+    "text": null
+   },
+   {
+    "seq": 48077,
+    "time": "2026-11-29T13:40:52Z",
+    "kind": "outbound",
+    "action": "permit",
+    "source": "security",
+    "event": "5156",
+    "basis": "observed",
+    "image": "C:\\Program Files\\Browser\\browser.exe",
+    "pid": 4404,
+    "remote_ip": "198.51.100.20",
+    "remote_port": 443,
+    "protocol": "tcp",
+    "first_seen": false,
+    "process_link": "sysmon process GUID"
+   },
+   {
+    "seq": 47930,
+    "time": "2026-11-29T11:58:00Z",
+    "kind": "software_changes",
+    "action": "package_changed",
+    "source": "inventory",
+    "event": "changed",
+    "basis": "inferred",
+    "package": "Browser",
+    "version": "132.0.2",
+    "previous_version": "131.4.1",
+    "interval_start": "2026-11-29T06:00:00Z"
+   },
+   {
+    "seq": 47801,
+    "time": "2026-11-29T10:30:44Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "security",
+    "event": "4688",
+    "basis": "observed",
+    "image": "C:\\Windows\\System32\\msiexec.exe",
+    "pid": 7716,
+    "parent_pid": 892,
+    "signer": null,
+    "signer_status": null,
+    "text": null
+   },
+   {
+    "seq": 47512,
+    "time": "2026-11-29T08:02:19Z",
+    "kind": "downloads",
+    "action": "possible_download",
+    "source": "sysmon",
+    "event": "15",
+    "basis": "inferred",
+    "path": "C:\\Users\\owner\\Downloads\\wallpaper-pack.png",
+    "origin_host": "images.example.net"
+   },
+   {
+    "seq": null,
+    "time": "2026-11-29T07:41:05Z",
+    "kind": "outbound",
+    "action": "summary",
+    "source": "security",
+    "event": "5156",
+    "basis": "observed",
+    "count": 212,
+    "text": "212 more permitted connections to destinations already seen this month"
+   },
+   {
+    "seq": 47671,
+    "time": "2026-11-29T02:47:31Z",
+    "kind": "gap",
+    "action": "collector_resumed",
+    "source": "sysmon",
+    "event": null,
+    "basis": "observed",
+    "text": "Sysmon collection resumed. 02:10 to 02:47 is a recording gap."
+   },
+   {
+    "seq": 47662,
+    "time": "2026-11-29T02:10:03Z",
+    "kind": "gap",
+    "action": "collector_unavailable",
+    "source": "sysmon",
+    "event": null,
+    "basis": "observed",
+    "text": "Sysmon subscription failed."
+   },
+   {
+    "seq": 47660,
+    "time": "2026-11-29T02:09:58Z",
+    "kind": "gap",
+    "action": "log_cleared",
+    "source": "security",
+    "event": "1102",
+    "basis": "observed",
+    "text": "The Security log was cleared. Who cleared it is in the 1102 record: S-1-5-21-…-1001 (owner)."
+   },
+   {
+    "seq": 47655,
+    "time": "2026-11-29T02:08:40Z",
+    "kind": "executions",
+    "action": "process_start",
+    "source": "security",
+    "event": "4688",
+    "basis": "observed",
+    "image": "C:\\Windows\\System32\\wevtutil.exe",
+    "pid": 10288,
+    "parent_pid": 9904,
+    "signer": null,
+    "signer_status": null,
+    "text": null
+   },
+   {
+    "seq": 46977,
+    "time": "2026-11-28T22:40:31Z",
+    "kind": "outbound",
+    "action": "deny",
+    "source": "security",
+    "event": "5157",
+    "basis": "observed",
+    "image": "C:\\Program Files\\Updater\\updater.exe",
+    "pid": 3310,
+    "remote_ip": "198.51.100.77",
+    "remote_port": 8080,
+    "protocol": "tcp",
+    "first_seen": true,
+    "process_link": "unknown: PID-only, no unique Sysmon lifetime"
+   },
+   {
+    "seq": 46880,
+    "time": "2026-11-28T21:15:09Z",
+    "kind": "protection",
+    "action": "state_observed",
+    "source": "defender",
+    "event": "5000",
+    "basis": "observed",
+    "state": "enabled",
+    "text": "Real-time protection enabled"
+   }
+  ]
+ },
+ "alerts": {
+  "status": "collected",
+  "reason": null,
+  "open": [
+   {
+    "id": "A-0029",
+    "severity": "high",
+    "title": "Security log was cleared",
+    "rule": "log-cleared-v1",
+    "opened": "2026-11-29T02:09:58Z",
+    "meaning": "Someone with administrator rights cleared the Security log at 02:09. Events before that point that wardbook had not collected yet are gone. wardbook's own record of earlier events is intact.",
+    "evidence": [
+     {
+      "seq": 47655,
+      "source": "Security 4688",
+      "basis": "observed",
+      "text": "wevtutil.exe started at 02:08:40, PID 10288"
+     },
+     {
+      "seq": 47660,
+      "source": "Security 1102",
+      "basis": "observed",
+      "text": "Log cleared by S-1-5-21-…-1001 (owner)"
+     },
+     {
+      "seq": 47661,
+      "source": "wardbook collector",
+      "basis": "observed",
+      "text": "source_log_cleared gap. Collection continues under generation g1."
+     }
+    ],
+    "advice": [
+     "Confirm it was you: a signed request that records your explanation next to the evidence. The gap stays in the record.",
+     "Review the surrounding activity from 01:50 to 02:50."
+    ]
+   }
+  ],
+  "closed": [],
+  "rules": [
+   {
+    "id": "defender-state-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "defender-config-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "defender-tamper-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "new-unsigned-outbound-v1",
+    "status": "evaluated",
+    "note": null
+   },
+   {
+    "id": "log-cleared-v1",
+    "status": "evaluated",
+    "note": null
+   }
+  ]
+ },
+ "protection": {
+  "defender": {
+   "status": "unknown",
+   "reason": "The Defender channel is not selected in the signed configuration. Defender status (Get-MpComputerStatus) could not be read at 2026-11-29T14:16:40Z: Invalid: unexpected Defender status answer",
+   "preferences": {
+    "status": "collected",
+    "reason": "Read by the service at 2026-11-29T14:04:40Z.",
+    "read_at": "2026-11-29T14:04:40Z",
+    "cloud_block_level": "default",
+    "cloud_membership": "advanced",
+    "network_protection": "block",
+    "pua": "block",
+    "cfa": "audit"
+   }
+  },
+  "bitlocker": {
+   "status": "collected",
+   "reason": "Read by the service at 2026-11-29T14:17:20Z from the Windows shell property System.Volume.BitLockerProtection, which gives no encryption method or key protectors (method unknown, protectors not listed).",
+   "volumes": [
+    {
+     "mount": "C:",
+     "protection": "on",
+     "method": "unknown",
+     "protectors": [],
+     "protectors_reported": false
+    }
+   ]
+  },
+  "account": {
+   "status": "collected",
+   "reason": null,
+   "name": "owner",
+   "is_admin": true,
+   "min_password_length": 12,
+   "lockout_threshold": 10,
+   "lockout_minutes": 10,
+   "hello": "pin_set"
+  },
+  "controls": {
+   "status": "collected",
+   "reason": null,
+   "items": [
+    {
+     "id": "asr-ransomware",
+     "name": "Advanced ransomware protection",
+     "kind": "asr_rule",
+     "requested": "block",
+     "effective": "block",
+     "verified": "2026-11-26T06:00:12Z",
+     "restore_point": 41,
+     "rollback_tested": "2026-11-20T09:12:40Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "asr-untrusted-executables",
+     "name": "Block executables unless they meet prevalence, age or trusted list",
+     "kind": "asr_rule",
+     "requested": "audit",
+     "effective": "audit",
+     "verified": "2026-11-26T06:00:12Z",
+     "restore_point": 41,
+     "rollback_tested": "2026-11-20T09:12:40Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "asr-lsass",
+     "name": "Block credential stealing from LSASS",
+     "kind": "asr_rule",
+     "requested": "block",
+     "effective": "block",
+     "verified": "2026-11-26T06:00:12Z",
+     "restore_point": 41,
+     "rollback_tested": "2026-11-20T09:12:40Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "asr-office-children",
+     "name": "Block Office apps from creating child processes",
+     "kind": "asr_rule",
+     "requested": null,
+     "effective": "warn",
+     "verified": "2026-11-26T06:00:12Z",
+     "restore_point": null,
+     "rollback_tested": null,
+     "note": "Set to warn outside wardbook. wardbook offers audit and block only.",
+     "observation": null
+    },
+    {
+     "id": "asr-untrusted-usb",
+     "name": "Block untrusted, unsigned processes from USB",
+     "kind": "asr_rule",
+     "requested": null,
+     "effective": "off",
+     "verified": "2026-11-26T06:00:12Z",
+     "restore_point": null,
+     "rollback_tested": null,
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "audit-process-creation",
+     "name": "Audit process creation (Security 4688)",
+     "kind": "audit_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-26T06:00:13Z",
+     "restore_point": 38,
+     "rollback_tested": "2026-11-14T18:40:02Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "audit-filtering-connections",
+     "name": "Audit filtering platform connections (Security 5156, 5157)",
+     "kind": "audit_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-26T06:00:13Z",
+     "restore_point": 38,
+     "rollback_tested": "2026-11-14T18:40:02Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "llmnr-off",
+     "name": "Turn off multicast name resolution",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-26T06:00:14Z",
+     "restore_point": 39,
+     "rollback_tested": "2026-11-14T18:52:10Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "autorun-off",
+     "name": "Turn off AutoPlay on all drives",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-26T06:00:14Z",
+     "restore_point": 39,
+     "rollback_tested": "2026-11-14T18:52:10Z",
+     "note": null,
+     "observation": null
+    },
+    {
+     "id": "rdp-off",
+     "name": "Deny Remote Desktop connections",
+     "kind": "registry_policy",
+     "requested": null,
+     "effective": "off",
+     "verified": "2026-11-26T06:00:14Z",
+     "restore_point": null,
+     "rollback_tested": null,
+     "note": null,
+     "observation": {
+      "phase": "rollback",
+      "at": null,
+      "matches": null,
+      "same_as_before": null,
+      "context": null,
+      "context_note": null
+     }
+    },
+    {
+     "id": "lsa-protection",
+     "name": "Run LSASS as a protected process",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "pending",
+     "verified": null,
+     "restore_point": 42,
+     "rollback_tested": null,
+     "note": "Set; takes effect after a restart. Wininit event 12 since boot not seen yet.",
+     "observation": null
+    },
+    {
+     "id": "hvci-enable",
+     "name": "Memory integrity",
+     "kind": "registry_policy",
+     "requested": "on",
+     "effective": "on",
+     "verified": "2026-11-26T06:00:15Z",
+     "restore_point": 40,
+     "rollback_tested": "2026-11-16T20:05:33Z",
+     "note": null,
+     "observation": {
+      "phase": "apply",
+      "at": "2026-11-16T20:20:10Z",
+      "matches": true,
+      "same_as_before": null,
+      "context": null,
+      "context_note": "the event counts of this start could not be read (Invalid: the CodeIntegrity log query returned its events in an unexpected form); the observation is recorded without them. They are context only: nothing is judged by them"
+     }
+    }
+   ]
+  }
+ },
+ "programs": {
+  "app_control": {
+   "status": "collected",
+   "reason": null,
+   "mode": "enforced",
+   "mode_note": null,
+   "policy": "wardbook-base rev 5",
+   "digest": "71fa00000000000000000000000000000000000000000000000000000000c2e9",
+   "applied": "2026-11-26T13:09:58Z",
+   "blocked_24h": 1,
+   "would_block_24h": null,
+   "pending": [],
+   "allow_list": [
+    {
+     "rule": "publisher",
+     "subject": "Microsoft Windows publisher",
+     "scope": "Windows and inbox apps",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#1",
+     "recorded_path": null
+    },
+    {
+     "rule": "publisher",
+     "subject": "Browser Foundation",
+     "scope": "C:\\Program Files\\Browser\\*",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#2",
+     "recorded_path": null
+    },
+    {
+     "rule": "publisher",
+     "subject": "Arcade Hub Studio",
+     "scope": "C:\\Program Files\\Arcade Hub\\*",
+     "added": "2026-11-29T13:09:50Z",
+     "approval": "#17",
+     "recorded_path": null
+    },
+    {
+     "rule": "hash",
+     "subject": "noteedit.exe 4.1.0",
+     "scope": "sha256 9c1e…a07d",
+     "added": "2026-11-08T16:22:00Z",
+     "approval": "#9",
+     "recorded_path": null
+    }
+   ],
+   "omitted": {
+    "pending": 7,
+    "allow_list": 0,
+    "evicted": 5,
+    "untracked": 2
+   }
+  },
+  "outbound": {
+   "status": "collected",
+   "reason": null,
+   "mode": "enforced",
+   "mode_note": null,
+   "applied": "2026-11-26T13:10:15Z",
+   "blocked_24h": null,
+   "pending": [
+    {
+     "program": "syncagent.exe",
+     "path": "\\Device\\HarddiskVolume7\\Tools\\SyncAgent\\syncagent.exe",
+     "signer": null,
+     "signer_status": "unknown",
+     "remote_ip": null,
+     "remote_port": 443,
+     "protocol": "tcp",
+     "attempts": 212,
+     "first_seen": "2026-11-27T08:14:03Z",
+     "seq": 41022,
+     "destination_kind": "prefix",
+     "flags": [
+      "unresolved",
+      "signer_unknown"
+     ],
+     "status": "needs_review",
+     "recorded_path": null
+    }
+   ],
+   "allow_list": [
+    {
+     "program": "browser.exe",
+     "destination": "any destination, tcp 80 and 443",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#3",
+     "recorded_path": null
+    },
+    {
+     "program": "arcadehub.exe",
+     "destination": "203.0.113.80, 203.0.113.81 tcp 443",
+     "added": "2026-11-29T13:10:12Z",
+     "approval": "#18",
+     "recorded_path": null
+    },
+    {
+     "program": "svchost.exe (Dnscache)",
+     "destination": "192.0.2.53 udp 53",
+     "added": "2026-11-02T10:00:00Z",
+     "approval": "#4",
+     "recorded_path": null
+    },
+    {
+     "program": "updater.exe",
+     "destination": "none approved",
+     "added": null,
+     "approval": null,
+     "recorded_path": null
+    }
+   ],
+   "omitted": {
+    "pending": 12,
+    "allow_list": 3,
+    "aggregated": 9,
+    "untracked_connections": 40
+   }
+  }
+ },
+ "jobs": {
+  "status": "collected",
+  "reason": null,
+  "items": [
+   {
+    "job": "nightly-backup",
+    "kind": "backup",
+    "tool": "restic 0.18.1 (signature verified at staging)",
+    "status": "failed",
+    "run_id": "backup-2026-11-29",
+    "started": "2026-11-29T03:00:02Z",
+    "finished": "2026-11-29T03:00:31Z",
+    "interval_seconds": 86400,
+    "summary": "Repository not reachable (restic exit code 1). Last completed snapshot: 2026-11-27 03:06.",
+    "findings": null
+   },
+   {
+    "job": "advisories",
+    "kind": "advisories",
+    "tool": "osv-scanner offline database (digest pinned)",
+    "status": "interrupted",
+    "run_id": "adv-2026-11-29",
+    "started": "2026-11-29T04:00:05Z",
+    "finished": null,
+    "interval_seconds": 86400,
+    "summary": "Run started at 04:00 and never completed. Acknowledge it before the next run.",
+    "findings": null
+   },
+   {
+    "job": "file-integrity",
+    "kind": "integrity",
+    "tool": "wardbook check-files, owner-signed baseline",
+    "status": "completed",
+    "run_id": "daily-118",
+    "started": "2026-11-29T05:00:00Z",
+    "finished": "2026-11-29T05:00:09Z",
+    "interval_seconds": 86400,
+    "summary": "42 files checked. 0 changed, 0 missing, 0 unavailable.",
+    "findings": null
+   },
+   {
+    "job": "package-inventory",
+    "kind": "inventory",
+    "tool": "wardbook snapshot-packages",
+    "status": "completed",
+    "run_id": "inv-2026-11-29T12",
+    "started": "2026-11-29T12:00:00Z",
+    "finished": "2026-11-29T12:00:03Z",
+    "interval_seconds": 21600,
+    "summary": "1 changed registration (Browser 131.4.1 to 132.0.2).",
+    "findings": null
+   },
+   {
+    "job": "malware-scan",
+    "kind": "malware",
+    "tool": "none on the Windows profile",
+    "status": "not_configured",
+    "run_id": null,
+    "started": null,
+    "finished": null,
+    "interval_seconds": null,
+    "summary": "The scan worker runs ClamAV on Linux only. No Windows scan job exists yet.",
+    "findings": null
+   }
+  ]
+ }
+}
