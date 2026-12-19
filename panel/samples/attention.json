@@ -1064,10 +1064,10 @@
    {
     "id": "A-0032",
     "severity": "high",
-    "title": "New unsigned program connected out",
-    "rule": "new-unsigned-outbound-v1",
+    "title": "New program connected out",
+    "rule": "first-outbound",
     "opened": "2026-11-29T14:27:44Z",
-    "meaning": "pixeltool.exe is not signed, was not on the allow-list, and made its first connection to 203.0.113.45. App Control is in audit mode, so it was allowed to run.",
+    "meaning": "High. C:\\Users\\owner\\AppData\\Local\\PixelTool\\pixeltool.exe. Seen 1 time, first 2026-11-29T14:27:44Z, last 2026-11-29T14:27:44Z. The program was reported unknown at 2026-11-29T14:27:40Z.",
     "evidence": [
      {
       "seq": 48222,
@@ -1135,6 +1135,11 @@
   "closed": [],
   "rules": [
    {
+    "id": "unknown-program",
+    "status": "reduced",
+    "note": "Evaluated available records. Continuous coverage is unconfirmed."
+   },
+   {
     "id": "defender-state-v1",
     "status": "evaluated",
     "note": null
@@ -1150,7 +1155,7 @@
     "note": null
    },
    {
-    "id": "new-unsigned-outbound-v1",
+    "id": "first-outbound",
     "status": "reduced",
     "note": "Sysmon unavailable since 14:26: signer and process link come from App Control and Security only"
    },

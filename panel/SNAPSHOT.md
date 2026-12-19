@@ -54,6 +54,16 @@ None is green; each has its own colour, icon and pattern.
 - **Sequence went backwards**: an older snapshot replaced a newer one.
 - **Panel too old**: schema version newer than 1.
 
+## The start page
+
+The panel opens on four areas: Protection, Programs, Recording and Backups. They add no data: each is derived from the same facts and open alerts as the technical views, in local time. The plain words for every alert rule and fact are in one table in the page, `SAY`.
+
+- **Can't tell**: the snapshot is missing, rejected or stale, or a part of the area is unknown and nothing known is wrong.
+- **Fix now**, **Check**: the worst open problem of the area. A problem outranks an unknown part.
+- **Good**, **Not set up**: no problem and nothing unknown; the area's main part is collected, or is not.
+
+An alert rule the page does not know is shown as at least **Check**, under Protection. `alerts.open` is cut to its maximum length, so the page counts the rest from the words `Open alerts: N.` in the `note` of `alerts.rules`; a writer that changes these words loses that count.
+
 ## Blocks and null
 
 An object marked *block* has `status`:

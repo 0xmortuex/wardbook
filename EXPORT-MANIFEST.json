@@ -1,5 +1,5 @@
 {
-  "commit_time_utc": "2026-12-19T14:04:27Z",
+  "commit_time_utc": "2026-12-19T15:02:17Z",
   "files": [
     {
       "bytes": 88,
@@ -42,9 +42,9 @@
       "sha256": "0f34270eaa3ed394b834424590a7084c053dac76c7ee84b2e1024463c47e4403"
     },
     {
-      "bytes": 15433,
+      "bytes": 15814,
       "path": "README.md",
-      "sha256": "36afa44277ca0f0bc1cca132d73122d3396b979852ad6121c1e70326c1af29b3"
+      "sha256": "78faaa13a8aea27560d4496066152716ab4dbebc4dbecf4b22d57eaa25751d31"
     },
     {
       "bytes": 2115,
@@ -177,9 +177,9 @@
       "sha256": "b4da88842da52cf6ce1b49b927cb0572ae71b30c0265c2f0320750b3cf209538"
     },
     {
-      "bytes": 83107,
+      "bytes": 84001,
       "path": "panel/SNAPSHOT.md",
-      "sha256": "e442cc0101a07d1a7b39416ca86fb85d0aca1d6fdab95b25c214e4d58095e6bc"
+      "sha256": "5145856e89c6240def1228e2a9b3e7adf0eadfb789f325fba3a74b385b40a0ad"
     },
     {
       "bytes": 1263,
@@ -187,24 +187,24 @@
       "sha256": "565d7850a4b873e36fe92503ad8fbfb8aab201b4b408e092c7ae1d15da4e42c5"
     },
     {
-      "bytes": 328041,
+      "bytes": 372660,
       "path": "panel/app/panel.html",
-      "sha256": "1965ea9807ee72083d60faceb00ccfecb90a84fa23e0ee82fbd63bce30328df1"
+      "sha256": "28a4d276659c0c10ef2f8d34d140e16f61018eb730b2f9a629db6497a1185db7"
     },
     {
-      "bytes": 36881,
+      "bytes": 37029,
       "path": "panel/samples/attention.json",
-      "sha256": "0c04f71f118734cd6ef79d8c5888e7ecd47b9cc73afcbb23d437cd6a4045ed61"
+      "sha256": "61b7b214b1df035fb3708603f89af24b7896692da38109aa2e6b96d074a87c7c"
     },
     {
-      "bytes": 25554,
+      "bytes": 25698,
       "path": "panel/samples/degraded.json",
-      "sha256": "5ab06a1090421bcda49782e599b4694f18113268232da44a0825645d955e7d9f"
+      "sha256": "524484b777c21797f4709f634e650e0f0ea85dfa0977eaff5119c6648773c3cb"
     },
     {
-      "bytes": 25784,
+      "bytes": 25928,
       "path": "panel/samples/healthy.json",
-      "sha256": "7557315883f3de31aa18d2a238a3ff1312a9fb968ac7e17e1c4d5487a7fedc6e"
+      "sha256": "e74a8502e74c4d1ce55e1cbf8ffe4ea6f61856c9047d85f6b19b75afb218076f"
     },
     {
       "bytes": 79558,
@@ -340,6 +340,11 @@
       "bytes": 24366,
       "path": "tests/test_panel_end_to_end.py",
       "sha256": "408765c6e9c53c4c4cf9612ed04c8fcfce07efd682d5c9c3057b1617354fc765"
+    },
+    {
+      "bytes": 20710,
+      "path": "tests/test_panel_simple.py",
+      "sha256": "f7b1ebb3d624438b8e73f8a2ce87279d103da2658cf3bb0eae64887e94cc3123"
     },
     {
       "bytes": 56805,
@@ -578,5 +583,5 @@
     }
   ],
   "modified_since_commit": [],
-  "source_commit": "ee126ea6202fcb96816c9a6d3ab82f0b6b89d537"
+  "source_commit": "f9a227b87b872b50a017d0655dabe8e650767e79"
 }

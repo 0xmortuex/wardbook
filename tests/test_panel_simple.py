@@ -1,0 +1,347 @@
+"""The panel's simple pages: the page's own code runs under Node with a stub document, on changed sample snapshots.
+
+What is checked: every fact and every alert ends up in exactly one of the four areas, nothing is Good without a current
+snapshot that says so, every alert rule has its plain words, and times are the PC's local time.
+"""
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import unittest
+
+from wardbook import alerts
+
+ROOT = Path(__file__).resolve().parent.parent
+PAGE = (ROOT / "panel" / "app" / "panel.html").read_text(encoding="utf-8")
+NODE = shutil.which("node")
+END = "startTimers();\n})();"
+
+# A document that accepts everything and does nothing; only the two data blocks are real. The page's functions are handed
+# out at the end of its own closure, so what runs is the shipped code.
+STUB = r"""
+"use strict";
+const vm = require("node:vm"), {script, schema, demo, calls} = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+const any = new Proxy(function(){}, {get:(t, k) => k === Symbol.iterator ? function*(){} : k === Symbol.toPrimitive ? () => "" : k === "length" ? 0 : any,
+  apply:() => any, construct:() => any, set:() => true});
+const data = {"#wb-schema":{textContent:schema}, "#wb-demo":{textContent:demo}};
+const document = new Proxy({querySelector:(s) => data[s] || any, querySelectorAll:() => [], hidden:false, title:""}, {get:(t, k) => k in t ? t[k] : any, set:() => true});
+class Node {} Object.defineProperty(Node, Symbol.hasInstance, {value:() => true});
+const store = {}, out = {};
+const box = {document, Node, URLSearchParams, console, setInterval:() => 0, clearInterval(){}, setTimeout:() => 0, clearTimeout(){}, matchMedia:() => ({matches:false, addEventListener(){}}),
+  location:{search:"", hash:"", replace(){}}, trustedTypes:{createPolicy:(n, p) => p}, CSS:{escape:(s) => s}, addEventListener(){}, scrollTo(){},
+  localStorage:{getItem:(k) => k in store ? store[k] : null, setItem:(k, v) => { store[k] = v; }}, store, out, calls};
+box.window = box; vm.createContext(box);
+vm.runInContext(script, box);
+process.stdout.write(JSON.stringify(out));
+"""
+# Plain form of a model for Python: text only. Snapshot text is marked, so a test can see it is not the page's own.
+HOOK = r"""
+startTimers();
+const flat = (v) => [].concat(v).map(k => isT(k) ? "{" + k.s + "}" : String(k)).join("");
+for (const [name, snap, ahead] of calls){
+  Object.assign(st, {phase:"waiting", reason:"", snap:null, maxSeq:0, lastWritten:null, booted:true});
+  let restore = null;
+  if (ahead != null){ const real = Date.now, t0 = Date.parse(snap.written) + ahead * 1000; Date.now = () => t0; restore = () => { Date.now = real; }; }
+  snap === "missing" ? accept("missing") : accept("ok", JSON.parse(JSON.stringify(snap)));
+  const r = {phase:st.phase};
+  if (ok()){
+    const m = simple(), f = facts(), a = allAlerts(), gs = m.areas.flatMap(x => [...x.look, ...x.notes]);
+    r.facts = f.length; r.alerts = a.length; r.sameFacts = f.every((x, i) => flat(x.t) === flat(m.facts[i].t));
+    r.factPlaces = m.facts.map(x => gs.filter(g => x.key === "alert" ? g.alerts.includes(x.ref) : g.facts.includes(x)).length);
+    r.wordless = f.filter(x => x.key !== "alert" && !own(SAY, x.key)).map(x => flat(x.t));
+    r.alertPlaces = m.alerts.map(x => gs.filter(g => g.alerts.includes(x)).length);
+    r.areas = Object.fromEntries(m.areas.map(x => [x.id, {lv:x.lv, text:flat(x.text), parts:x.parts.map(p => [p.lv, p.t]), notes:x.notes.map(g => flat(g.title)),
+      look:x.look.map(g => ({id:g.id, lv:g.lv, title:flat(g.title), why:flat(g.why || ""), when:g.when, n:g.n, extra:g.extra, todo:g.todo.length}))}]));
+    if (!m.stale){ const x = headline(m); r.head = x.head; r.sub = flat(x.sub.filter(y => typeof y === "string")); }
+    else r.head = troubleOf().head;
+  } else r.head = PLAIN[st.phase].head;
+  r.first = (ok() ? PLAIN.stale : PLAIN[st.phase]).todo[0];
+  out[name] = r; if (restore) restore();
+}
+out.say = Object.fromEntries(Object.entries(SAY).map(([k, v]) => [k, {area:v.area, lv:typeof v.lv === "function" ? "fn" : v.lv, t:!!v.t, todo:typeof v.todo === "function" || !!(v.todo && v.todo.length)}]));
+out.states = Object.keys(STATES); out.plain = Object.keys(PLAIN); out.areaNames = AREAS.map(x => x.id); out.tabs = TABS.map(t => t.id);
+out.routes = Object.fromEntries(["", "#start", "#alerts", "#overview/noboot", "#area/backups", "#area/nope", "#settings", "#<img>"].map(x => { location.hash = x; return [x, route()]; }));
+location.hash = "";
+out.fonts = {first:font.id};
+loadFont(); store["wardbook.font"] = "sitka"; loadFont(); out.fonts.saved = font.id; font.id = "candara";
+store["wardbook.font"] = "comic"; loadFont(); out.fonts.bad = [font.id, font.note];
+render = () => {}; pickFont("verdana"); out.fonts.picked = [font.id, store["wardbook.font"], font.note];
+localStorage.setItem = () => { throw new Error("refused"); }; pickFont("segoe"); out.fonts.refused = [font.id, font.note];
+})();"""
+
+
+def sample(name="healthy"):
+    return json.loads((ROOT / "panel" / "samples" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def changed(edit, name="healthy"):
+    doc = sample(name)
+    edit(doc)
+    return doc
+
+
+def alert(rule, severity="high", subject="C:\\Users\\example\\tool.exe", count=1, last="2026-11-29T14:28:00Z", **more):
+    return {"id": "a" * 32, "severity": severity, "title": "Title of " + rule, "rule": rule, "opened": "2026-11-29T10:00:00Z",
+            "meaning": f"{severity.capitalize()}. {subject}. Seen {count} time{'s' * (count != 1)}, first 2026-11-29T10:00:00Z, "
+                       f"last {last}.", "evidence": [], "advice": [], **more}
+
+
+def opened(*items, rules=None):
+    def edit(doc):
+        doc["alerts"]["open"] = list(items)
+        for rule, note in (rules or {}).items():
+            doc["alerts"]["rules"].append({"id": rule, "status": "reduced", "note": note})
+    return changed(edit)
+
+
+def run(calls, zone="UTC"):
+    script = re.search(r"<script>(.*?)</script>", PAGE, re.S)[1]
+    assert script.count(END) == 1
+    blocks = {k: re.search(rf'id="wb-{k}">(.*?)</script>', PAGE, re.S)[1] for k in ("schema", "demo")}
+    # ahead is the PC's clock against `written`, so that a sample of a fixed date is current.
+    rows = [[name, doc, *(rest or [2])] for name, doc, *rest in calls]
+    done = subprocess.run([NODE, "-e", STUB], input=json.dumps({"script": script.replace(END, HOOK), **blocks, "calls": rows}),
+                          capture_output=True, encoding="utf-8", timeout=60, env={**os.environ, "TZ": zone})
+    if done.returncode:
+        raise AssertionError(done.stderr[-3000:])
+    return json.loads(done.stdout)
+
+
+def block(path, value):
+    def edit(doc):
+        *way, last = path.split(".")
+        for key in way:
+            doc = doc[key]
+        doc[last] = value
+    return edit
+
+
+UNKNOWN, UNSET = {"status": "unknown", "reason": "fixture"}, {"status": "not_collected", "reason": "fixture"}
+
+
+@unittest.skipUnless(NODE, "Node is not installed")
+class SimplePages(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        def backup(**fields):
+            return changed(lambda d: next(j for j in d["jobs"]["items"] if j["kind"] == "backup").update(fields))
+
+        def never(doc):
+            doc["integrity"]["checkpoints"].update(last_receipt=None, receipts_24h=[])
+
+        def stopped(doc):
+            doc["integrity"]["checkpoints"].update(last_receipt="2026-11-29T10:00:00Z")
+
+        def watching(doc):
+            for part in ("app_control", "outbound"):
+                doc["programs"][part]["mode"] = "audit"
+
+        def blind(name):
+            def edit(doc):
+                next(c for c in doc["service"]["components"] if c["name"] == name).update(state="degraded", reason="fixture")
+            return edit
+
+        def short_gap(doc):
+            doc["integrity"]["gaps"] = [{"seq": 1, "source": "security", "action": "other", "start": "2026-11-29T02:00:05Z",
+                                         "end": "2026-11-29T02:00:40Z", "reason": "fixture"}]
+
+        def all_unset(doc):
+            for path in ("protection.defender", "protection.bitlocker", "alerts", "jobs"):
+                block(path, UNSET)(doc)
+            doc["service"]["components"] = []
+
+        def wrecked(doc):
+            """Every branch of facts() at once."""
+            doc["service"].update(phase="stopping", heartbeat="2026-11-29T14:00:00Z")
+            doc["service"]["scm"]["state"] = "stopped"
+            for c in doc["service"]["components"]:
+                c.update(state="degraded", reason="fixture")
+            doc["integrity"]["chain"]["result"] = "failed"
+            stopped(doc)
+            doc["integrity"]["gaps"] = [{"seq": 1, "source": "security", "action": a, "start": "2026-11-29T02:00:00Z",
+                                         "end": "2026-11-29T03:00:00Z", "reason": "fixture"} for a in ("log_cleared", "other")]
+            doc["protection"]["defender"]["realtime"] = "disabled"
+            watching(doc)
+            for c in doc["protection"]["controls"]["items"]:
+                c["verified"] = "2026-11-01T00:00:00Z"
+            doc["jobs"]["items"] = [{**doc["jobs"]["items"][0], "kind": k, "job": k, "status": s}
+                                    for k in ("backup", "advisories", "integrity", "inventory", "malware", "other")
+                                    for s in ("failed", "interrupted")]
+            doc["protection"]["bitlocker"]["volumes"] = [
+                {"mount": m, "protection": p, "method": "unknown", "protectors": []}
+                for m, p in (("C:", "off"), ("D:", "unknown"), ("E:", "suspended"))]
+            doc["alerts"]["open"] = [{**alert(r, s), "id": f"{i:032x}"} for i, (r, s) in enumerate(
+                [(r, "high") for r in alerts.RULES] + [("invented-rule", s) for s in ("high", "medium", "low", "unknown")])]
+
+        def unread(doc):
+            for path in ("protection.defender", "protection.bitlocker", "alerts", "jobs", "integrity.chain",
+                         "integrity.checkpoints"):
+                block(path, UNKNOWN)(doc)
+
+        def passive(doc):
+            doc["protection"]["defender"]["mode"] = "passive"
+
+        crowd = [{**alert("first-outbound", "medium", f"C:\\Apps\\p{i}.exe"), "id": f"{i:032x}"} for i in range(32)]
+        forged = alert("unknown-program", subject="C:\\a. Seen 9 times, first 2026-11-01T00:00:00Z, last 2026-11-01T00:00:00Z.exe")
+        hostile = sample("hostile")
+        cls.out = run([
+            *((n, sample(n)) for n in ("healthy", "attention", "degraded", "hostile")),
+            ("wrecked", changed(wrecked)), ("unread", changed(unread)), ("unset", changed(all_unset)),
+            ("rules", opened(*({**alert(r), "id": f"{i:032x}"} for i, r in enumerate(alerts.RULES)))),
+            ("invented", opened(alert("invented-rule", "low"))), ("low", opened(alert("collector-gap", "low"))),
+            ("again", opened(alert("log-cleared", count=12))), ("forged", opened(forged)),
+            ("crowd", opened(*crowd, rules={"first-outbound": "Open alerts: 40. Evaluated.",
+                                            "invented-rule": "Open alerts: 2. Evaluated."})),
+            ("bitlocker", changed(block("protection.bitlocker", UNKNOWN))), ("passive", changed(passive)),
+            ("was-off", opened(alert("defender-off", subject="Defender real-time protection"))),
+            ("backup-unset", changed(block("jobs", UNSET))), ("backup-old", backup(finished="2026-11-20T03:00:00Z")),
+            ("backup-running", backup(status="running", finished=None)), ("backup-failed", backup(status="failed")),
+            ("never", changed(never)), ("stopped", changed(stopped)), ("watching", changed(watching)),
+            ("short-gap", changed(short_gap)), *((f"blind-{n}", changed(blind(n))) for n in ("sysmon", "security", "defender")), ("missing", "missing", None), ("stale", sample(), 61), ("stale-hostile", hostile, 3600),
+            ("future", sample(), -120), ("newer", changed(block("schema", 2))), ("rejected", changed(block("sequence", "x")))])
+
+    def area(self, name, area):
+        return self.out[name]["areas"][area]
+
+    def levels(self, name):
+        return [a["lv"] for a in self.out[name]["areas"].values()]
+
+    def test_every_fact_and_every_alert_is_in_exactly_one_area(self):
+        for name, got in self.out.items():
+            if not isinstance(got, dict) or "areas" not in got:
+                continue
+            with self.subTest(snapshot=name):
+                self.assertTrue(got["sameFacts"])
+                self.assertEqual([1] * got["facts"], got["factPlaces"])
+                self.assertEqual([1] * got["alerts"], got["alertPlaces"])
+        self.assertGreater(self.out["wrecked"]["facts"], 40)  # the snapshot really reaches every branch
+        self.assertGreater(self.out["unread"]["facts"], 3)
+
+    def test_every_fact_has_plain_words(self):
+        for name, got in self.out.items():
+            if isinstance(got, dict) and "areas" in got:
+                self.assertEqual([], got["wordless"], name)
+
+    def test_every_alert_rule_has_a_title_and_what_to_do(self):
+        for rule in alerts.RULES:
+            with self.subTest(rule=rule):
+                words = self.out["say"][rule]
+                self.assertTrue(words["t"] and words["todo"])
+                self.assertIn(words["area"], self.out["areaNames"])
+        shown = [i for a in self.out["rules"]["areas"].values() for i in a["look"]]
+        self.assertEqual(set(alerts.RULES), {i["id"] for i in shown})
+        for item in shown:
+            self.assertNotRegex(item["title"] + item["why"], r"(?i)\b(ASR|collector|chain|seq|checkpoint|snapshot|audit)\b")
+
+    def test_an_unknown_rule_keeps_its_own_words_and_is_never_good(self):
+        area = self.area("invented", "protection")
+        self.assertEqual("warn", area["lv"])  # even when the service calls it low
+        (item,) = area["look"]
+        self.assertEqual("{Title of invented-rule}", item["title"])
+        self.assertIn("C:\\Users\\example\\tool.exe", item["why"])
+
+    def test_nothing_is_good_without_a_current_snapshot(self):
+        for name in ("missing", "future", "newer", "rejected"):
+            self.assertNotIn("areas", self.out[name], name)
+        self.assertEqual(["nodata", "future", "newer", "rejected"],
+                         [self.out[n]["phase"] for n in ("missing", "future", "newer", "rejected")])
+        self.assertEqual(set(self.out["states"]) | {"stale"}, set(self.out["plain"]))  # each state has plain words
+        for name in ("stale", "stale-hostile"):
+            self.assertEqual(["unk"] * 4, self.levels(name))
+            self.assertEqual("wardbook has stopped reporting", self.out[name]["head"])
+        # Without a model the start page gives each area "unk"; there is no other way to a level.
+        self.assertIn('AREAS.map(a => ({...a, lv:"unk", text:"Nothing is known right now."}))', PAGE)
+
+    def test_healthy_is_good_and_unread_is_not(self):
+        self.assertEqual((["ok"] * 4, "All 4 areas look good"), (self.levels("healthy"), self.out["healthy"]["head"]))
+        self.assertEqual("Defender is on and your disk is encrypted.", self.area("healthy", "protection")["text"])
+        self.assertEqual(["unk"] * 4, self.levels("unread"))
+        self.assertEqual("wardbook can't tell right now", self.out["unread"]["head"])
+        for name in ("bitlocker", "passive"):
+            self.assertEqual(["unk", "ok", "ok", "ok"], self.levels(name))
+            self.assertEqual("wardbook can't check 1 of 4 areas", self.out[name]["head"])
+
+    def test_not_set_up_is_neither_good_nor_a_problem(self):
+        got = self.out["backup-unset"]
+        self.assertEqual(["ok", "ok", "ok", "nc"], self.levels("backup-unset"))
+        self.assertEqual("Nothing needs your attention", got["head"])
+        self.assertIn("1 area is not set up: Backups.", got["sub"])
+        self.assertEqual((["nc"] * 4, "Nothing is set up yet"), (self.levels("unset"), self.out["unset"]["head"]))
+
+    def test_states_by_design_are_notes_and_a_checkpoint_that_stopped_is_a_problem(self):
+        for name, area, words in (("watching", "programs", "It does not block them."), ("never", "recording", "optional")):
+            self.assertEqual("All 4 areas look good", self.out[name]["head"])
+            self.assertIn(words, self.area(name, area)["notes"][0])
+        self.assertEqual("warn", self.area("stopped", "recording")["lv"])
+        self.assertEqual(["checkpoint-overdue"], [i["id"] for i in self.area("stopped", "recording")["look"]])
+        self.assertEqual("ok", self.area("low", "recording")["lv"])  # a low alert is told, as facts() leaves it out
+        self.assertEqual(1, len(self.area("low", "recording")["notes"]))
+
+    def test_backups(self):
+        self.assertEqual({"backup-old": "unk", "backup-running": "unk", "backup-failed": "warn"},
+                         {n: self.area(n, "backups")["lv"] for n in ("backup-old", "backup-running", "backup-failed")})
+
+    def test_defender_that_is_on_again_is_not_called_off(self):
+        (item,) = self.area("was-off", "protection")["look"]
+        self.assertEqual(("warn", "Defender was switched off for a time. It is on now."), (item["lv"], item["title"]))
+        self.assertEqual("Defender is off since 14:28. It also found a possible threat.",
+                         self.area("attention", "protection")["text"])
+        self.assertEqual("fail", self.area("attention", "protection")["lv"])
+
+    def test_many_alerts_of_one_kind_are_one_entry_with_the_whole_count(self):
+        (item,) = self.area("crowd", "programs")["look"]
+        self.assertEqual((40, 8), (item["n"], item["extra"]))
+        self.assertTrue(item["title"].startswith("40 programs "))
+        self.assertEqual("At least 40 times, last today at 14:28", item["when"])
+        (unlisted,) = self.area("crowd", "protection")["look"]  # open, but in no list: told by its rule's note
+        self.assertEqual((2, "warn"), (unlisted["extra"], unlisted["lv"]))
+        (item,) = self.area("again", "recording")["look"]
+        self.assertEqual("12 times, last today at 14:28", item["when"])
+
+    def test_a_name_that_imitates_the_count_is_not_read_as_one(self):
+        (item,) = self.area("forged", "programs")["look"]
+        self.assertEqual("Today at 10:00", item["when"])  # the time the alert was opened
+        self.assertEqual("A program is new, and its maker can't be confirmed.", item["title"])
+
+    def test_times_are_local_and_name_another_day(self):
+        calls = [("now", opened(alert("log-cleared"))), ("later", opened(alert("log-cleared")), 2),
+                 ("older", opened(alert("log-cleared", last="2026-11-20T23:30:00Z")))]
+        item = lambda out, name: out[name]["areas"]["recording"]["look"][0]["when"]
+        out = run(calls, "Asia/Tokyo")  # 14:32 UTC is 23:32 there
+        self.assertEqual("Today at 23:28", item(out, "now"))
+        self.assertEqual("21 November at 08:30", item(out, "older"))
+        out = run([("now", opened(alert("log-cleared", last="2026-11-28T14:28:00Z")))])
+        self.assertEqual("Yesterday at 14:28", item(out, "now"))
+
+    def test_an_area_is_not_good_while_its_source_is_not_read(self):
+        for source, area in (("sysmon", "programs"), ("security", "programs"), ("defender", "protection")):
+            with self.subTest(source=source):
+                self.assertEqual("unk", self.area(f"blind-{source}", area)["lv"])
+                self.assertEqual("warn", self.area(f"blind-{source}", "recording")["lv"])
+
+    def test_a_gap_within_one_minute_has_one_time(self):
+        self.assertEqual("Today at 02:00", self.area("short-gap", "recording")["look"][0]["when"])
+
+    def test_a_pc_that_has_just_started_is_not_told_to_restart_first(self):
+        for name in ("missing", "stale"):
+            self.assertIn("Then wait.", self.out[name]["first"])
+
+    def test_addresses(self):
+        self.assertEqual({"": "start", "#start": "start", "#alerts": "alerts", "#overview/noboot": "overview",
+                          "#area/backups": "area/backups", "#area/nope": "start", "#settings": "settings", "#<img>": "start"},
+                         self.out["routes"])
+
+    def test_the_font_choice_is_checked_saved_and_a_refusal_is_said(self):
+        fonts = self.out["fonts"]
+        self.assertEqual(("candara", "sitka"), (fonts["first"], fonts["saved"]))
+        self.assertEqual("candara", fonts["bad"][0])
+        self.assertIn("not on this list", fonts["bad"][1])
+        self.assertEqual(["verdana", "verdana", "Saved on this PC."], fonts["picked"])
+        self.assertEqual("segoe", fonts["refused"][0])
+        self.assertIn("could not be saved", fonts["refused"][1])
+
+
+if __name__ == "__main__":
+    unittest.main()

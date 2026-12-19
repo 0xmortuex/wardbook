@@ -50,11 +50,11 @@ python -B -m unittest discover -s tests
 
 The import accepts 18 entries; a repeat, none. `verify` reports `local chain only`: no signed checkpoint exists.
 
-An installer and uninstaller exist in `deploy\windows` ([install guide](design/install.md)). Try them in a test virtual machine first. You still create an owner key with `ssh-keygen`, write and sign a configuration, and may add a verifier ([checkpoint delivery](design/checkpoint-delivery.md)).
+An installer and uninstaller exist in `deploy\windows` ([install guide](design/install.md)). Try them in a test virtual machine first. Setup is for experienced users for now: you still create an owner key with `ssh-keygen`, write and sign a configuration, and may add a verifier ([checkpoint delivery](design/checkpoint-delivery.md)).
 
 ## The panel
 
-`panel\app\panel.html` runs in your normal account, unelevated and offline. It reads only `snapshot.js`, written every 10 seconds by the service into a folder only it and administrators can write. The snapshot carries alerts, Defender state, control states, integrity checks and the two allow-list views. A value the service could not read shows as **Unknown** (BitLocker and account policy, which the restricted service account cannot read), an unbuilt feature as **Not collected**; a bad or late snapshot gets its own state. None is shown as healthy. Format: [panel/SNAPSHOT.md](panel/SNAPSHOT.md).
+`panel\app\panel.html` runs in your normal account, unelevated and offline. It opens on a plain start page: Protection, Programs, Recording and Backups, each marked **Good**, **Check**, **Fix now**, **Can't tell** or **Not set up**. Each opens a page that says what happened and what to do, in this PC's local time. **Technical details** holds the eight full views, in UTC; **Settings** changes the text font. The panel reads only `snapshot.js`, written every 10 seconds by the service into a folder only it and administrators can write. The snapshot carries alerts, Defender state, control states, integrity checks and the two allow-list views. A value the service could not read shows as **Unknown** (BitLocker and account policy, which the restricted service account cannot read), an unbuilt feature as **Not collected**; a bad or late snapshot gets its own state. None is shown as healthy. Format: [panel/SNAPSHOT.md](panel/SNAPSHOT.md).
 
 ## Safety model for changing settings
 
