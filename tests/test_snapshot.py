@@ -25,6 +25,7 @@ from wardbook import __main__ as cli, appcontrol, codec, custody, journal, servi
 from wardbook.codec import Invalid, canonical, sha
 from wardbook.config import load, validate_panel
 from wardbook.events import read_input, rule_result
+from wardbook.job_config import plain_path
 from wardbook.windows_xml import read_xml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -71,6 +72,13 @@ def decode(data):
     return json.loads(match.group(1))
 
 
+def local_paths():
+    """The panel folder's form is judged by the Windows rule. Elsewhere a temporary folder is below no drive root: the
+    rule for this system's paths judges it, so that the rest of the writer runs there too."""
+    return patch("wardbook.snapshot.plain_path",
+                 lambda value, profile: plain_path(value, "windows" if os.name == "nt" else "linux"))
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -84,6 +92,9 @@ class Base(unittest.TestCase):
         self.acl_patch = patch("wardbook.snapshot.acl_check")  # see the module docstring
         self.acl = self.acl_patch.start()
         self.addCleanup(self.acl_patch.stop)
+        paths = local_paths()
+        paths.start()
+        self.addCleanup(paths.stop)
         providers = patch.dict(snapshot.PROVIDERS, OFFLINE)
         providers.start()
         self.addCleanup(providers.stop)
@@ -324,7 +335,8 @@ class Contract(Base):
 
 class AlertsBlock(Base):
     def enabled(self):
-        return make_cfg(alerts={"enabled": True})
+        # The default quiet start reads the journal's birth time, which Linux Python does not give: a signed date there.
+        return make_cfg(alerts={"enabled": True, **({} if os.name == "nt" else {"notify_quiet_until": "2026-11-08"})})
 
     def evaluate(self, cfg):
         from wardbook import alerts
@@ -719,6 +731,7 @@ class Notices(Base):
         self.assertEqual(2, len(self.notes()))  # once more after the success in between
         self.assertEqual(4, self.feed()["seq"])  # the previous feed stays
 
+    @unittest.skipUnless(os.name == "nt", "[alerts] is a Windows profile table; Linux Python gives no birth time")
     def test_a_changed_reason_is_a_new_episode_and_journaled_again(self):
         clock = [time.time()]
         writer = snapshot.Writer(self.root, self.out, make_cfg(alerts={"enabled": True}), clock=lambda: clock[0])
@@ -1772,10 +1785,12 @@ class ControlRows(Base):
                                        "window": {"start": "2026-12-01T10:00:00.000000Z",
                                                   "end": "2026-12-15T10:00:00.000000Z", "days": 14}}}
 
+    APPLIED = iso(-86400 * 3)  # one time for every apply: two rows are compared, and the panel's text names it
+
     def apply_of(self, item, tx, seq, fields, *more):
         return [ledger_row(seq, item, "apply_intent", {"target": {"value": 1}, "restore_point": {"sequence": 50 + seq},
-                                                       **fields}, tx),
-                ledger_row(seq + 1, item, "apply_configured", {}, tx), *more]
+                                                       **fields}, tx, self.APPLIED),
+                ledger_row(seq + 1, item, "apply_configured", {}, tx, self.APPLIED), *more]
 
     def test_the_memory_integrity_skip_record_is_shown_and_decides_no_state(self):
         plain = self.rows(self.apply_of("hvci-enable", "tx-h", 1, {}))["hvci-enable"]
@@ -2189,7 +2204,7 @@ class ServiceWiring(Base):
         return False
 
     def components(self):
-        return json.loads((self.root / "service-state" / "status.json").read_bytes())["components"]
+        return json.loads(service.status_bytes(self.root / "service-state" / "status.json"))["components"]
 
     def test_service_writes_snapshots_as_a_component(self):
         cfg = make_cfg(sources=("security",), panel={"directory": str(self.out), "interval_seconds": 10})
@@ -2289,6 +2304,7 @@ class DriveDevices(unittest.TestCase):
         fake = self.Fake(0b100, {"C:": "\\Device\\HarddiskVolume3|\\Device\\HarddiskVolume7"})
         self.assertEqual({"c:": "\\device\\harddiskvolume3"}, snapshot.drive_devices(fake, "C:"))
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_an_unreadable_letter_is_skipped_and_listed_except_the_system_drive(self):
         fake = self.Fake(0b11100, {"C:": "\\Device\\HarddiskVolume3", "E:": "\\Device\\HarddiskVolume8"})  # D: removed
         got = snapshot.drive_devices(fake, "C:")

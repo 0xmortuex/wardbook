@@ -284,6 +284,7 @@ class Rules(unittest.TestCase):
         self.assertIn("no access list", notifier.check_entries(notifier.ADMINS, None, notifier.WRITE_MASK,
                                                                notifier.FILE_WRITERS, False))
 
+    @unittest.skipUnless(os.name == "nt", "reads Windows' access-entry layout; DWORD has another size elsewhere")
     def test_the_acl_read_takes_only_inherit_only_as_inherit_only(self):
         """The reviewer's row: ContainerInherit + NoPropagate (0x02 | 0x04) applies to the folder itself, so on an
         ancestor it must refuse; InheritOnly (0x08) is skipped there. Read through the ctypes path with a fake."""
@@ -298,6 +299,7 @@ class Rules(unittest.TestCase):
         self.assertIsNone(notifier.check_entries(notifier.ADMINS, entries, notifier.REPLACE_MASK,
                                                  notifier.FOLDER_WRITERS, True))
 
+    @unittest.skipUnless(os.name == "nt", "reads Windows' access-entry layout; DWORD has another size elsewhere")
     def test_the_acl_read_frees_everything_and_lists_other_types_by_type(self):
         api = fake_api(aces=[(0, 0, 0x1F01FF, notifier.SYSTEM), (5, 0, 0x10000, USERS)])
         owner, entries = notifier.security("D:\\Lab\\panel", api)
@@ -350,14 +352,18 @@ class Rules(unittest.TestCase):
     def test_security_reads_a_real_access_list_of_a_folder_this_test_creates(self):
         """The ctypes read against Windows itself, on a scratch folder only. Python makes it with mode 0o700, which
         on Windows is the protected list OWNER RIGHTS, SYSTEM and Administrators, full control, inherited by files
-        and folders (as Manage-WardbookService.ps1 records)."""
+        and folders (as Manage-WardbookService.ps1 records). Its owner is this account, which is not a writer; in an
+        elevated process it is Administrators, who are."""
+        from tests.test_journal_folders import account
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tempfile.mkdtemp(dir=tmp))
             owner, entries = notifier.security(folder, notifier.load_api())
-            self.assertRegex(owner, r"^S-1-5-21-\d+-\d+-\d+-\d+$")  # this account, not a writer
+            self.assertEqual(account(4), owner)
+            if owner != notifier.ADMINS:
+                self.assertRegex(owner, r"^S-1-5-21-\d+-\d+-\d+-\d+$")
             self.assertEqual({(0, notifier.OWNER_RIGHTS, 0x1F01FF, False), (0, notifier.SYSTEM, 0x1F01FF, False),
                               (0, notifier.ADMINS, 0x1F01FF, False)}, set(entries))
-            self.assertEqual(f"owner {owner} may not write it", notifier.refused(
+            self.assertEqual(None if owner == notifier.ADMINS else f"owner {owner} may not write it", notifier.refused(
                 folder, notifier.WRITE_MASK, notifier.FILE_WRITERS, False, notifier.load_api()))
 
     def test_the_service_sid_is_the_installer_s(self):
@@ -1138,6 +1144,8 @@ class Desktop(Base):
                     calls["n"] += 1
                     if error is ValueError and calls["n"] == (1 if number == 1 else 2):
                         raise ValueError("cycle broke")
+                if number == 0 and os.name != "nt":
+                    self.skipTest("the text of a failed call reads ctypes.get_last_error, which only Windows has")
                 with patch.object(notifier, "check_feed", check):
                     if error is None:
                         notifier.run(self.feeddir, self.state, api=api, clock=self.clock, wall=self.wallclock,

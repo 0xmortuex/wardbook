@@ -1,5 +1,5 @@
 {
-  "commit_time_utc": "2026-12-19T12:26:28Z",
+  "commit_time_utc": "2026-12-19T13:20:32Z",
   "files": [
     {
       "bytes": 88,
@@ -252,9 +252,9 @@
       "sha256": "98054f02eb7ea61c22ceac72d11bf8e0b7cd13e97a11a5a4d09bad8464f143c8"
     },
     {
-      "bytes": 429679,
+      "bytes": 430075,
       "path": "tests/test_controls.py",
-      "sha256": "f8d469e0ca2dbd51b51fe1051ef3feb061358002c07d6c9f7b61f196c6315802"
+      "sha256": "154285322461cc65693154d1ad0c66a4f5d1690e7e01222e8fd2a896483dd4cb"
     },
     {
       "bytes": 2455,
@@ -277,9 +277,9 @@
       "sha256": "7e548bb02f8f0414d44f3fd63186cd8e17734b090ffefebf12df70468b564a11"
     },
     {
-      "bytes": 165663,
+      "bytes": 166721,
       "path": "tests/test_event_adapters.py",
-      "sha256": "cad0f6fbc7002aef3d2e0a67317096bccec58c90687fbfcd3ebccfa424a4133b"
+      "sha256": "18cbd4d588b0dad92e93d85cb6c79fbeccbc5aee8debb692db0742132c987903"
     },
     {
       "bytes": 34896,
@@ -297,9 +297,9 @@
       "sha256": "b9eea5a12d748f6dcbdfad914c4e719e9a1f296b2862004d9434bc251262c965"
     },
     {
-      "bytes": 23193,
+      "bytes": 23502,
       "path": "tests/test_journal_folders.py",
-      "sha256": "127e902dc81bd047f35a3e7edc4fa955c64df67cb2302a2a3b86d26c1ffbaa69"
+      "sha256": "925e9a7e6cc634eaa82e06190b1804322e8e7204e4719819bafff6195b955cfa"
     },
     {
       "bytes": 2938,
@@ -307,14 +307,14 @@
       "sha256": "c6db20068e216a9b6ea0ce057f3572ce5d336dec8720ab8f5e432739f99b2205"
     },
     {
-      "bytes": 18017,
+      "bytes": 18666,
       "path": "tests/test_notices.py",
-      "sha256": "d86e3e401452339f5ddcb484b7c7596f1d6f004b284ea88c91a96f11ad9203c4"
+      "sha256": "5fec68b398790711d0082d49ced9c8b33555e51a35c2e222360ce46493f79ca7"
     },
     {
-      "bytes": 63763,
+      "bytes": 64426,
       "path": "tests/test_notifier.py",
-      "sha256": "e352f64136066efddc6c5a3834642542c7f459ac963b9fe1010299c73fb07415"
+      "sha256": "6384105e0c1f554d02d2eedc7a01fe7c597ed5470e749a300b9d0489a246a097"
     },
     {
       "bytes": 32240,
@@ -322,9 +322,9 @@
       "sha256": "c06fdf3685f19650aaf037759a0235e02d276dadeda4b22cc7ad94c6c4afc987"
     },
     {
-      "bytes": 25358,
+      "bytes": 26286,
       "path": "tests/test_offline_cli.py",
-      "sha256": "76468809606dbf7187365418278e0c67b1a8c13ff498f279d183b2b3ce1d03cc"
+      "sha256": "8015201c95c3a2026f16c7d0343dd7511cd180512a916250b420900a47433252"
     },
     {
       "bytes": 64486,
@@ -332,14 +332,14 @@
       "sha256": "2668fd44536c4f3f42e2e93b94c0efbf515d5dc3b7d82f164425914f962e7323"
     },
     {
-      "bytes": 144144,
+      "bytes": 144486,
       "path": "tests/test_packaging.py",
-      "sha256": "82abd9b018226299b34a83d53d2e6b2b014491ddab90a55b2920a1242e44169c"
+      "sha256": "c447746fac62f74543b92c852f5ba8944d595af902f35757030b5be6b40ad8b3"
     },
     {
-      "bytes": 24338,
+      "bytes": 24366,
       "path": "tests/test_panel_end_to_end.py",
-      "sha256": "7051a94005d17ce235cefb71263cce852f7203084b1ddde58e9ccfc1b8ae00b6"
+      "sha256": "408765c6e9c53c4c4cf9612ed04c8fcfce07efd682d5c9c3057b1617354fc765"
     },
     {
       "bytes": 56805,
@@ -347,9 +347,9 @@
       "sha256": "463ca86975deb1daa58d46901a09b5a389c772d3bd801654428de1994514a269"
     },
     {
-      "bytes": 40826,
+      "bytes": 41116,
       "path": "tests/test_posture.py",
-      "sha256": "3bf87a0ddc118738f9295c051f7219bf8c7c24186d5b463ab89cf832a97c8d7a"
+      "sha256": "3320c4829c7852498f71e3387dbfa5f5dbce2d4fcd55796097346c488c6ee538"
     },
     {
       "bytes": 11828,
@@ -367,14 +367,14 @@
       "sha256": "c7c71a8cfbacc8a432d0051df5dc54335a5d740b93977074013b0cdc5083b2df"
     },
     {
-      "bytes": 40976,
+      "bytes": 42401,
       "path": "tests/test_service.py",
-      "sha256": "a0f1791cf86738cec86bc41ae542a97e9fe62090a8cf1782e32ef7fe4cf7951a"
+      "sha256": "7c5be0d1f451dad84db63246c52f355dd3af33b8579922e88fe6bdb7f8e6ee89"
     },
     {
-      "bytes": 143283,
+      "bytes": 144349,
       "path": "tests/test_snapshot.py",
-      "sha256": "b36768fbc16aa0a7cde3dcecd19e0c3b237e5f5a8fe2223ee836a522f538ec55"
+      "sha256": "2bca68a6ca9769c2959007afb9909a0604a046e91047ff62e308d04cd7d479dd"
     },
     {
       "bytes": 142945,
@@ -497,9 +497,9 @@
       "sha256": "1a2db3e8eac9efb5f2ed6afa9b16d6fd066ab6f9d8df364592813306df89fe98"
     },
     {
-      "bytes": 16552,
+      "bytes": 16707,
       "path": "wardbook/notices.py",
-      "sha256": "c2a687de90129b4590ec0e50f7425cf8e96b15de2102fa7b646febc165ce86a6"
+      "sha256": "9525ed602097b1742d0c1a1e4d2c6260aaeb8c0d6f7bc0729e2260cf741c8db4"
     },
     {
       "bytes": 49108,
@@ -537,9 +537,9 @@
       "sha256": "95f2bbd239206a5412eaf125fcbe8e1e5816e621b37928d37f184c4498e852b0"
     },
     {
-      "bytes": 19687,
+      "bytes": 20253,
       "path": "wardbook/service.py",
-      "sha256": "24ee29a55eee62b5490ed9dcb12e07b642835936652275ee0cdb5cdc52e94ea3"
+      "sha256": "22446ad276628e74ad2a62fd3a4c654f8b405a2e2eb71287330d4cbe008e5c51"
     },
     {
       "bytes": 113114,
@@ -578,5 +578,5 @@
     }
   ],
   "modified_since_commit": [],
-  "source_commit": "a030d9a136eed65e264e0b82e76aa833947c5827"
+  "source_commit": "e6d4047f7001e937e96b88d8b3db195d5782b483"
 }

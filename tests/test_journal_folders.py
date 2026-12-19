@@ -74,19 +74,20 @@ if WINDOWS:
             raise _failed("the security descriptor " + sddl)
         return made
 
-    def account():
-        """The SID of the account the tests run as."""
+    def account(information=1):
+        """The SID of the account the tests run as (TokenUser); with 4 (TokenOwner) the owner Windows gives to what it
+        makes: the same, or Administrators in an elevated process."""
         token = wintypes.HANDLE()
         if not _advapi.OpenProcessToken(_kernel.GetCurrentProcess(), 0x8, ctypes.byref(token)):  # TOKEN_QUERY
             raise _failed("OpenProcessToken")
         try:
             size = wintypes.DWORD()
-            _advapi.GetTokenInformation(token, 1, None, 0, ctypes.byref(size))  # TokenUser
+            _advapi.GetTokenInformation(token, information, None, 0, ctypes.byref(size))
             held = ctypes.create_string_buffer(size.value)
-            if not _advapi.GetTokenInformation(token, 1, held, size, ctypes.byref(size)):
+            if not _advapi.GetTokenInformation(token, information, held, size, ctypes.byref(size)):
                 raise _failed("GetTokenInformation")
             text = wintypes.LPWSTR()
-            sid = ctypes.cast(held, ctypes.POINTER(ctypes.c_void_p))[0]  # TOKEN_USER begins with the pointer to the SID
+            sid = ctypes.cast(held, ctypes.POINTER(ctypes.c_void_p))[0]  # both begin with the pointer to the SID
             if not _advapi.ConvertSidToStringSidW(sid, ctypes.byref(text)):
                 raise _failed("ConvertSidToStringSidW")
             try:
@@ -224,7 +225,9 @@ class Helpers(JournalCase):
         journal.subfolder(folder)
         (folder / "writer.lock").touch()
         (folder / "inventory").mkdir()
-        self.assertJournalRule(folder, folder / "writer.lock", folder / "inventory")
+        self.assertJournalRule(folder, folder / "writer.lock")
+        if WINDOWS:  # elsewhere nothing is inherited: folder's own 0o700 is what keeps others out
+            self.assertJournalRule(folder / "inventory")
 
     def test_subfolder_leaves_an_existing_folder_as_it_is(self):
         # An installation made before this change: the folder exists with Python's own list. It is not rewritten.
@@ -378,11 +381,11 @@ class CallSites(JournalCase):
         self.assertNotIn("error", outcome)
 
     def test_service_state_made_by_write_snapshot(self):
-        from tests.test_snapshot import OFFLINE, make_cfg
+        from tests.test_snapshot import OFFLINE, local_paths, make_cfg
         out = self.tmp / "panel"
         out.mkdir()
         state = self.root / "service-state"
-        with patch("wardbook.snapshot.acl_check"), patch.dict(snapshot.PROVIDERS, OFFLINE), \
+        with patch("wardbook.snapshot.acl_check"), local_paths(), patch.dict(snapshot.PROVIDERS, OFFLINE), \
                 patch.dict(snapshot.JOURNALED, clear=True):
             # Before the service ever ran the command refuses (no status), but it has made the folder by then.
             with self.assertRaisesRegex(snapshot.Failed, "status file is missing"):

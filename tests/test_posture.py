@@ -1,5 +1,6 @@
 """Tests for wardbook.posture. No machine query is made: Windows providers and Linux sysfs reads are replaced."""
 import errno
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -439,6 +440,7 @@ class PanelReadersTest(PostureBase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    @unittest.skipUnless(os.name == "nt", "replaces ctypes.WinDLL, which only Windows has")
     def test_account_policy(self):
         self.fake_netapi({0: [14, 0, 0, 0, 24], 3: [900, 900, 5]})
         self.assertEqual({"min_password_length": 14, "lockout_threshold": 5, "lockout_seconds": 900},
@@ -473,6 +475,7 @@ class PanelReadersTest(PostureBase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
+    @unittest.skipUnless(os.name == "nt", "replaces ctypes.WinDLL, which only Windows has")
     def test_fixed_volumes_leave_out_other_drive_types_and_subst_letters(self):
         # A and D removable (2), E a CD (5), C and F fixed volumes, X a SUBST of a folder on C: (reported fixed).
         mask = sum(1 << (ord(letter) - 65) for letter in "ACDEFX")  # A: a removable drive
@@ -530,6 +533,7 @@ class PanelReadersTest(PostureBase):
             self.addCleanup(patcher.stop)
         return kept
 
+    @unittest.skipUnless(os.name == "nt", "replaces ctypes.WinDLL, which only Windows has")
     def test_account_membership(self):
         calls = self.fake_groups(["Users", "administrators"])
         self.assertEqual({"is_admin": True}, posture.account_membership("owner"))

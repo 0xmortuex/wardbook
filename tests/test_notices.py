@@ -3,11 +3,13 @@ or unevaluated feed says, and when the feed is written. Fakes and temporary fold
 journaled write failure are in tests/test_snapshot.py (Notices)."""
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import re
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from wardbook import alerts, journal, notices
 
@@ -238,12 +240,21 @@ class Feed(unittest.TestCase):
         self.assertEqual(["id", "tier", "rule", "title", "happened", "done", "not_done", "undo", "windows_notified"],
                          list(doc["open"][0]))
 
+    @unittest.skipUnless(os.name == "nt", "[alerts] is a Windows profile table; Linux Python gives no birth time")
     def test_quiet_until_defaults_to_seven_days_after_the_journal_was_made(self):
         root = self.dir / "seven"
         journal.init(root)
-        born = datetime.fromtimestamp((root / "identity.json").stat().st_birthtime, timezone.utc)
+        made = (root / "identity.json").stat()
+        born = datetime.fromtimestamp(getattr(made, "st_birthtime", made.st_ctime), timezone.utc)
         expected = (born + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
         self.assertEqual(expected, notices.quiet_until(root, {"enabled": True}))
+        # Python 3.11 on Windows: no st_birthtime, and st_ctime is the creation time.
+        old = SimpleNamespace(st_ctime=datetime(2026, 11, 1, tzinfo=timezone.utc).timestamp())
+        with patch.object(notices.os, "stat", return_value=old):
+            self.assertEqual("2026-11-08T00:00:00Z", notices.quiet_until(root, {"enabled": True}))
+
+    def test_quiet_until_is_the_signed_date_and_none_without_alerts(self):
+        root = self.dir
         self.assertEqual("2026-12-12T00:00:00Z", notices.quiet_until(root, {"enabled": True,
                                                                              "notify_quiet_until": "2026-12-12"}))
         self.assertIsNone(notices.quiet_until(root, {}))

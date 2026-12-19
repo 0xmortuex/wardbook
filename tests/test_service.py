@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from wardbook import appcontrol, journal, service, snapshot
+from wardbook import appcontrol, codec, journal, service, snapshot
 from wardbook.codec import Invalid, canonical
 
 PROFILE = platform.system().lower()
@@ -19,10 +19,12 @@ WAIT = 15
 
 
 def make_cfg(sources=None, jobs=None, delivery=None, profile=PROFILE, panel=None, alerts=None):
-    # Mirrors config.Config: every table the loader knows is present, {} when the signed file has none.
+    # Mirrors config.Config: every table the loader knows is present, {} when the signed file has none, and a Linux
+    # source names its file (config.validate_service), here after itself; the Windows collector reads the epoch only.
+    sources = {name: {"path": name, "utc_offset": "+00:00", **spec} for name, spec in (sources or {}).items()}
     return SimpleNamespace(revision="a" * 64, profile=profile, jobs=jobs or {}, delivery=delivery,
-                           service={"poll_seconds": 5, "sources": sources if sources is not None else {}},
-                           panel=panel or {}, alerts=alerts or {}, channels=frozenset(sources or ()))
+                           service={"poll_seconds": 5, "sources": sources},
+                           panel=panel or {}, alerts=alerts or {}, channels=frozenset(sources))
 
 
 def status_doc(updated, phase="running"):
@@ -87,7 +89,7 @@ class ServiceBase(unittest.TestCase):
         return [(e["source"], e["action"]) for e in self.events() if e["source"] == "service"]
 
     def status(self):
-        return json.loads((self.root / "service-state" / "status.json").read_bytes())
+        return json.loads(service.status_bytes(self.root / "service-state" / "status.json"))
 
 
 class ServeLifecycleTest(ServiceBase):
@@ -191,7 +193,7 @@ class ServeLifecycleTest(ServiceBase):
         other_running = threading.Event()
 
         def boom(root, name, epoch, cfg, seconds, *, stop=None, **kw):
-            if name == "security":
+            if str(name) == "security":  # the Linux collectors get the source's path here
                 calls.append(1)
                 if len(calls) >= 2:
                     failed_twice.set()
@@ -738,6 +740,25 @@ class StatusTest(ServiceBase):
         (self.root / "service-state" / "status.json").unlink()
         (self.root / "service-state" / "status.json").mkdir()  # opening a directory fails with an OSError
         self.assert_not_current("unreadable")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows refuses to open a file that is being replaced")
+    def test_a_status_refused_while_it_is_replaced_is_read_again(self):
+        self.write(status_doc(iso(-1)))
+        real, attempts = Path.open, len(codec.IN_USE_DELAYS) + 1
+        for refusals, current in ((1, True), (attempts, False)):  # a replace in progress; a lasting refusal
+            with self.subTest(refusals=refusals):
+                left, slept = [PermissionError(13, "Permission denied")] * refusals, []
+
+                def refusing(path, *args, **kw):
+                    if left:
+                        raise left.pop()
+                    return real(path, *args, **kw)
+                with patch.object(Path, "open", refusing), \
+                        patch.object(service, "time", SimpleNamespace(sleep=slept.append)):
+                    st = service.read_status(self.root)
+                self.assertEqual((current, list(codec.IN_USE_DELAYS[:refusals])), (st["heartbeat_current"], slept))
+                if not current:
+                    self.assertIn("status file is unreadable: PermissionError", st["reason"])
 
     def test_malformed_status_is_not_current(self):
         fresh = json.loads(status_doc(iso(-1)))

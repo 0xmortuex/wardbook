@@ -23,7 +23,7 @@ from tests import test_appcontrol, test_outbound, test_trusted_folder as trusted
 from tests.test_controls import OPENSSH, REAL_LEDGER, StartLog, TransactionHarness
 from tests import test_defender_preferences as preferences
 from tests.test_defender_preferences import PROVIDER
-from tests.test_snapshot import OFFLINE, ROOT, decode, iso, make_cfg, settle, snapshot_check
+from tests.test_snapshot import OFFLINE, ROOT, decode, iso, local_paths, make_cfg, settle, snapshot_check
 
 PAGE = (ROOT / "panel" / "app" / "panel.html").read_text(encoding="utf-8")
 # The colour level the page gives each `effective` word; "ok" is green.
@@ -40,7 +40,7 @@ def written(case, service_journal, out, cfg=None, **providers):
     (state / "status.json").write_bytes(canonical({"schema": 1, "phase": "running", "pid": 4242, "started": iso(-3600),
                                                    "updated": iso(), "config": "a" * 64, "components": {}}))
     with patch.dict(snapshot.PROVIDERS, {**OFFLINE, **providers}), patch.dict(snapshot.JOURNALED, clear=True), \
-            patch.object(snapshot, "acl_check"):
+            patch.object(snapshot, "acl_check"), local_paths():
         writer = snapshot.Writer(service_journal, out, cfg or make_cfg())
         writer.cycle()  # starts the fact reads
         settle(writer)

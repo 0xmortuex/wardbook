@@ -888,6 +888,7 @@ class NativeWrapperTest(unittest.TestCase):
         api.events, api.kernel = MagicMock(), MagicMock()
         return api
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_checked_raises_source_error_with_the_windows_code(self):
         with patch.object(winevt.ct, "get_last_error", return_value=5):
             with self.assertRaisesRegex(winevt.SourceError, r"EvtNext failed \(Windows error 5\)"):
@@ -922,6 +923,7 @@ class NativeWrapperTest(unittest.TestCase):
         args = api.events.EvtSubscribe.call_args.args
         self.assertEqual((0x10000 | 2, None), (args[7], args[4]))
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_failed_subscription_closes_what_was_opened_and_names_the_call(self):
         api = self.api()
         api.events.EvtSubscribe.return_value = 0
@@ -932,6 +934,7 @@ class NativeWrapperTest(unittest.TestCase):
         api.kernel.CloseHandle.assert_called_once()
         api.events.EvtClose.assert_called_once_with(api.events.EvtCreateBookmark.return_value)
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_access_denied_to_the_security_log_names_the_cause_and_the_remedy_and_nothing_else_changes(self):
         """A stand-in for Windows: no event log is opened. The Security log refuses a service that is not a member
         of Event Log Readers with error 5; that refusal names the cause and the remedy, and it reaches the health
@@ -969,6 +972,7 @@ class NativeWrapperTest(unittest.TestCase):
         other = refused("security", 15011)
         self.assertEqual(("EvtSubscribe failed (Windows error 15011)", 15011), (str(other), other.code))
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_batch_treats_end_of_data_as_empty_and_other_errors_as_failures(self):
         api = self.api()
         api.events.EvtNext.return_value = 0
@@ -981,6 +985,7 @@ class NativeWrapperTest(unittest.TestCase):
                 with api.batch("sub", 10):
                     self.fail("must not be entered")
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_wait_reports_the_signal_a_timeout_or_a_failure(self):
         api = self.api()
         for result, expected in ((0, True), (258, False)):
@@ -992,6 +997,7 @@ class NativeWrapperTest(unittest.TestCase):
             with self.assertRaisesRegex(winevt.SourceError, r"WaitForSingleObject failed .*Windows error 6"):
                 api.wait("signal", 10)
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_zero_length_rendering_is_refused(self):
         api = self.api()
         api.events.EvtRender.return_value = 0  # The sizing call reports no length at all.
@@ -1009,6 +1015,7 @@ class NativeWrapperTest(unittest.TestCase):
             return 1
         api.events.EvtRender.side_effect = render
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_rendering_keeps_an_embedded_nul(self):
         api = self.api()
         self.fill(api, "<Event>a\x00b</Event>")
@@ -1026,6 +1033,7 @@ class NativeWrapperTest(unittest.TestCase):
         self.assertEqual((len(text), sha(text.encode())), (ev["fields"]["input_bytes"], ev["fields"]["input_sha256"]))
         self.assertEqual("match", rule_result(ev)["action"])
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_lookup_reads_one_record_by_id_and_closes_the_query(self):
         api = self.api()
         api.events.EvtQuery.return_value = "query"
@@ -1039,6 +1047,7 @@ class NativeWrapperTest(unittest.TestCase):
         with patch.object(winevt.ct, "get_last_error", return_value=259):
             self.assertIsNone(api.lookup("Security", 8))
 
+    @unittest.skipUnless(os.name == "nt", "reads ctypes.get_last_error, which only Windows has")
     def test_oversized_rendering_size_is_reported_not_rendered(self):
         api = self.api()
         api.events.EvtRender.return_value = 0
@@ -2335,9 +2344,11 @@ class LinuxGenerationTest(unittest.TestCase):
     def test_continuity_is_unknown_when_the_file_read_is_not_among_the_copies(self):
         self.log.write_bytes(self.line("first"))
         self.watch()
-        self.log.unlink()  # e.g. compressed to dpkg.log.1.gz: a new inode, so it cannot be identified
+        # The file read is gone, e.g. compressed to dpkg.log.1.gz. The other two are made before it is removed:
+        # Linux may give a new file the inode of one just deleted, and then it could be identified.
         (self.tmp / "dpkg.log.1").write_bytes(self.line("unrelated"))
-        self.log.write_bytes(self.line("current"))
+        (self.tmp / "new.log").write_bytes(self.line("current"))
+        os.replace(self.tmp / "new.log", self.log)
         self.watch(1.0)
         (gap,) = [r["fields"] for r in self.rows() if r["action"] == "source_generation_changed"]
         self.assertEqual(("unknown", 1, "at collector start"), (gap["continuity"], gap["candidates"], gap["detected"]))

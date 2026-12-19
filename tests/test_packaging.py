@@ -291,9 +291,10 @@ class SaveRecordRuns(unittest.TestCase):
 
 
 # Runs Manage-WardbookService.ps1's own Assert-Protected, taken from its parsed text together with the two helpers and
-# the five values it reads, on folders made in a temporary folder. Nothing else of the script runs. Without elevation
-# every folder is owned by the current account: it stands in for an allowed owner when its SID is among the writers
-# passed (as NT SERVICE\WardbookAudit is for the journal), and for an owner outside the set when it is not.
+# the five values it reads, on folders made in a temporary folder. Nothing else of the script runs. Every folder is
+# given to the current account (an elevated run would leave it to Administrators): it stands in for an allowed owner
+# when its SID is among the writers passed (as NT SERVICE\WardbookAudit is for the journal), and for an owner outside
+# the set when it is not.
 OWNER_RIGHTS = (
     "$ErrorActionPreference = 'Stop'; "
     "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:WARDBOOK_SCRIPT, [ref]$null, [ref]$null); "
@@ -307,6 +308,9 @@ OWNER_RIGHTS = (
     ". ([scriptblock]::Create($a[0].Extent.Text)) }; "
     "function New-Folder([string]$name, [string]$sddl) { "
     "$path = [IO.Path]::Combine($env:WARDBOOK_TEMP, $name); $null = [IO.Directory]::CreateDirectory($path); "
+    # The owner first, on its own: Windows makes an OWNER RIGHTS entry inherit-only when the owner changes.
+    "$owner = New-Object Security.AccessControl.DirectorySecurity; "
+    "$owner.SetOwner([Security.Principal.WindowsIdentity]::GetCurrent().User); [IO.Directory]::SetAccessControl($path, $owner); "
     "$security = New-Object Security.AccessControl.DirectorySecurity; $security.SetSecurityDescriptorSddlForm($sddl, 'Access'); "
     "[IO.Directory]::SetAccessControl($path, $security); $path }; "
     "function Get-Verdict([string]$path, [string[]]$writers) { "

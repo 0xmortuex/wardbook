@@ -41,8 +41,17 @@ FAKE_VOLUMES = ("import sys\nfrom wardbook import appcontrol, snapshot, __main__
                 "raise SystemExit(m.main(sys.argv[1:]))\n")
 
 
+# control-report run elevated first checks the Python that runs it (-I, folders only administrators can change), which
+# an administrator's test run does not pass. The report itself is under test here: the child counts as unelevated.
+UNELEVATED = ("import sys\nfrom wardbook import __main__ as m\nm.elevated = lambda: False\n"
+              "raise SystemExit(m.main(sys.argv[1:]))\n")
+
+
 def wardbook_child(args):
-    """The command line that runs wardbook in a child; the commands that read volumes with the fakes above."""
+    """The command line that runs wardbook in a child; the commands that read volumes with the fakes above, and
+    control-report as a standard user."""
+    if args and args[0] == "control-report":
+        return [sys.executable, "-B", "-c", UNELEVATED]
     if args and args[0] in ("appcontrol-report", "outbound-report", "alerts-evaluate"):
         return [sys.executable, "-B", "-c", FAKE_VOLUMES]
     return [sys.executable, "-B", "-m", "wardbook"]
@@ -287,7 +296,7 @@ journal.append(Path(sys.argv[1]), read_input(Path('fixtures/events.jsonl'), load
         self.assertEqual(wouldblock.shown_report(report), shown)  # the plan's window and tip, nothing after them
         self.assertEqual((2, "C:\\Users\\example\\Downloads\\a\\x{202e}gpj.exe"),
                          (shown["events"], shown["programs"][0]["image"]))
-        result = subprocess.run([sys.executable, "-B", "-m", "wardbook", "control-report", str(plan), "--journal",
+        result = subprocess.run([*wardbook_child(["control-report"]), "control-report", str(plan), "--journal",
                                  str(self.root), "--all"], cwd=BASE, capture_output=True, timeout=20)
         self.assertEqual(0, result.returncode, result.stderr)
         *programs, summary = [json.loads(line) for line in result.stdout.splitlines()]
@@ -295,6 +304,10 @@ journal.append(Path(sys.argv[1]), read_input(Path('fixtures/events.jsonl'), load
                           "statement": wouldblock.statement(report)}, summary)
         self.assertEqual(wouldblock.statement(report), shown["statement"])  # the status in words, exit 0 for any status
         self.assertEqual(shown["programs"], programs)
+        if os.name == "nt":  # run elevated, it is refused in a Python that is not isolated, before anything is read
+            code, out, err = self.in_process("control-report", plan, "--journal", self.root, admin=True)
+            self.assertEqual((1, b""), (code, out))
+            self.assertIn("control-report is running with administrator rights, but Python was not started in isolated", err)
         self.assertEqual(before, sorted(p.name for p in self.root.iterdir()))  # read-only
         plan.write_bytes(canonical({**document, "would_block": None}) + b"\n")
         self.assertIn(b"carries no would-block report",

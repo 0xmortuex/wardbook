@@ -9,7 +9,7 @@ import threading
 import time
 
 from . import config, journal, snapshot
-from .codec import IN_USE, Invalid, canonical, parse, publish, sha, utc_now
+from .codec import IN_USE, IN_USE_DELAYS, Invalid, canonical, parse, publish, sha, utc_now
 from .dpkg import watch_dpkg
 from .custody import offer
 from .linux_events import watch_audit
@@ -97,6 +97,20 @@ def status_problem(status):
     return None
 
 
+def status_bytes(path):
+    """The status file, up to one byte over its size limit. While the service replaces the file, Windows refuses to
+    open it for a moment; open() gives no winerror for that, only a PermissionError. Tried again after each of codec's
+    short delays, like the write; the last refusal is raised."""
+    for delay in (*IN_USE_DELAYS, None):
+        try:
+            with path.open("rb") as f:
+                return f.read(65537)
+        except PermissionError:
+            if os.name != "nt" or delay is None:
+                raise
+        time.sleep(delay)
+
+
 def read_status(root):
     """The heartbeat. A missing, unreadable or malformed file is reported as not current, never trusted."""
     path = root / "service-state" / "status.json"
@@ -105,8 +119,7 @@ def read_status(root):
         return {**(status if isinstance(status, dict) else {}), "heartbeat_age_seconds": None,
                 "unhealthy_components": {}, "heartbeat_current": False, "reason": reason}
     try:
-        with path.open("rb") as f:
-            raw = f.read(65537)
+        raw = status_bytes(path)
     except FileNotFoundError:
         return not_current("status file is missing")
     except OSError as exc:

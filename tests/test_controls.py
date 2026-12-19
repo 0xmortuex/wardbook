@@ -6,7 +6,7 @@ stand-in for winreg, and the transaction tests replace the provider calls on war
 import dataclasses
 from datetime import datetime, timedelta, timezone
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import subprocess
@@ -1511,7 +1511,8 @@ class PowerShellTest(unittest.TestCase):
     def test_provider_failure_reports_a_bounded_clean_stderr_excerpt(self):
         stderr = ("Checkpoint-Computer : \x1b[31mAccess denied\r\n\tline 2 " + "x" * 1000).encode("utf-8")
         run = MagicMock(return_value=SimpleNamespace(returncode=1, stdout=b"", stderr=stderr))
-        with patch.object(win, "system_dir", lambda: Path("S:/sys")), patch.object(win.subprocess, "run", run):
+        with patch.object(win, "system_dir", lambda: Path("S:/sys")), patch.object(win, "windows_dir", lambda: Path("S:/")), \
+                patch.object(win.subprocess, "run", run):
             with self.assertRaises(Invalid) as caught:
                 win.powershell("Get-Thing")
         prefix = "Windows provider rejected the operation or its state could not be read: "
@@ -5044,9 +5045,11 @@ class AppControlUnitTest(unittest.TestCase):
         self.assertEqual(win.STORE + "\\" + appcontrol.POLICY_ID + ".xml", forward["files"]["xml"])
         self.assertTrue(any(c.startswith("powershell.exe: ConvertFrom-CIPolicy") for c in forward["commands"]))
         self.assertTrue(any(" --update-policy " in c for c in forward["commands"]))
-        back = win.operation(win.APPCONTROL, {"policy": None, "foreign": [], "smart_app_control": 0})
+        with patch.object(win, "system_dir", lambda: PureWindowsPath("C:/Windows/System32")):  # its text goes to cmd.exe
+            back = win.operation(win.APPCONTROL, {"policy": None, "foreign": [], "smart_app_control": 0})
         self.assertEqual(["cmd.exe", "/d", "/c", "CiTool.exe", "--remove-policy", appcontrol.POLICY_ID, "-json"],
-                         [Path(back["argv"][0]).name, *back["argv"][1:3], Path(back["argv"][3]).name, *back["argv"][4:]])
+                         [PureWindowsPath(back["argv"][0]).name, *back["argv"][1:3], PureWindowsPath(back["argv"][3]).name,
+                          *back["argv"][4:]])
         self.assertNotIn("powershell", json.dumps(back["argv"]).lower())
         self.assertIn("without restart", back["reboot"])
         self.assertIn("Disable Driver Signature Enforcement", " ".join(back["manual"]))
@@ -6003,7 +6006,7 @@ class AppControlParsingTest(unittest.TestCase):
         def listing(code, out, err=b""):
             run = MagicMock(return_value=SimpleNamespace(returncode=code, stdout=out, stderr=err))
             with patch.object(win, "system_dir", lambda: Path("S:/sys")), patch.object(win, "citool", lambda: exe), \
-                    patch.object(win.subprocess, "run", run):
+                    patch.object(win, "windows_dir", lambda: Path("S:/")), patch.object(win.subprocess, "run", run):
                 with self.assertRaises(Invalid) as caught:
                     win.app_policies()
             self.assertEqual([[str(exe), "--list-policies", "-json"]], [call.args[0] for call in run.call_args_list])
@@ -6021,7 +6024,8 @@ class AppControlParsingTest(unittest.TestCase):
                 self.assertEqual(f"CiTool --list-policies failed (exit code {code}): {shown}", listing(code, out, err))
         # The same refusal of another CiTool call is not the listing's: it keeps the general text.
         run = MagicMock(return_value=SimpleNamespace(returncode=2147942405, stdout=body, stderr=b""))
-        with patch.object(win, "system_dir", lambda: Path("S:/sys")), patch.object(win.subprocess, "run", run):
+        with patch.object(win, "system_dir", lambda: Path("S:/sys")), patch.object(win, "windows_dir", lambda: Path("S:/")), \
+                patch.object(win.subprocess, "run", run):
             with self.assertRaises(Invalid) as caught:
                 win.child_run([exe, "--remove-policy", appcontrol.POLICY_ID, "-json"], "CiTool --remove-policy")
         self.assertEqual("CiTool --remove-policy failed (exit code 2147942405): " + body.decode(), str(caught.exception))

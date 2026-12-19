@@ -177,10 +177,12 @@ def quiet_until(root, options):
         day = datetime.fromisoformat(str(options["notify_quiet_until"]))
         return stamp(day.replace(tzinfo=timezone.utc))
     try:
-        born = os.stat(root / "identity.json").st_birthtime  # no AttributeError on the supported runtime
+        made = os.stat(root / "identity.json")
     except OSError as exc:
         raise Quiet(f"{NAME} not written: quiet_until could not read the journal creation time "
                     f"({type(exc).__name__}: {exc.strerror or exc})") from exc
+    # Windows Python 3.11 has no st_birthtime; its st_ctime is the creation time. Elsewhere st_ctime is not.
+    born = made.st_ctime if os.name == "nt" and not hasattr(made, "st_birthtime") else made.st_birthtime
     return stamp(datetime.fromtimestamp(born, timezone.utc) + timedelta(days=QUIET_DAYS))
 
 
