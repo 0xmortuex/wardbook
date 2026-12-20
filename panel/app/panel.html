@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nQPRu6VNSR8Xpyz2sWpnXELT+n0Lm0YWVSqpn/ZEI2I=' 'self'; style-src 'sha256-Lq3xSu//Ag+aRjfg5fnvJjlSCUP1przedZKACitcXiU='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types wardbook-loader">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jKXEt2oP4/Ux4UwL695byI/FU3A5bgZ6Hz/QVdcEwTs=' 'self'; style-src 'sha256-EYgRT1ZFYoeDVu3LQq0Nd6A+slHL28nAEcTszeKz3m8='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types wardbook-loader">
 <meta name="referrer" content="no-referrer">
 <title>wardbook control panel</title>
 <style>
@@ -571,19 +571,63 @@ body.simple .top>:not(.sample):not(.scn){display:none}
 body.simple main{padding:0}
 .sp{max-width:808px;margin:0 auto;padding:24px 24px 40px}
 .sp p,.sp ul,.sp ol{margin:0}
-.sp .name{font:600 1em var(--f-hud);margin-bottom:18px}
 .sp h1{font:600 1.7em/1.2 var(--f-hud);margin:0 0 4px;letter-spacing:0;overflow-wrap:anywhere}
 .sp h2{font:600 1.15em/1.3 var(--f-hud);margin:28px 0 10px;letter-spacing:0}
 .sp h3{font:600 1.05em/1.35 var(--f-hud);overflow-wrap:anywhere}
 .sp .soft{color:var(--text-2)}
 .sp svg.ic{width:26px;height:26px}
-.areas{margin-top:20px;border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
-.ar{display:grid;grid-template-columns:30px 130px minmax(0,1fr) auto;gap:4px 14px;width:100%;padding:17px 18px;border:0;border-top:1px solid var(--line-2);align-items:center;text-align:left;background:var(--bg-2);cursor:pointer}
-.ar:first-child{border-top:0}
+#p-start{max-width:1392px}
+#p-start h1{font-size:2.1em}
+#p-start h2{margin:0 0 10px}
+.hd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:20px}
+.hd .name{display:flex;align-items:center;gap:10px;font:600 1.25em var(--f-hud)}
+.hd .name svg{color:var(--hud)}
+.hd .live::before{content:"";display:inline-block;width:9px;height:9px;margin-right:9px;border-radius:50%;background:var(--ok)}
+body.stale .hd .live::before{background:var(--unk)}
+.sp .hd .links{margin:0 0 0 auto}
+.box,.ar{border:1px solid var(--line-2);border-radius:8px;background:var(--bg-2)}
+.box{padding:16px 20px;min-width:0}
+.areas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0 14px}
+.ar{display:flex;flex-direction:column;gap:8px;padding:15px 18px;border-top:4px solid currentColor;text-align:left;cursor:pointer}
 .ar:hover{background:var(--bg-3)}
-.ar:focus-visible{outline-offset:-3px}
-.ar b{font:600 1.125em var(--f-hud)}
-.ar .tx{overflow-wrap:anywhere}
+.ar>span{color:var(--text)}
+.ar .top1{display:flex;align-items:center;gap:10px}
+.ar b{font:600 1.15em var(--f-hud)}
+.ar .st{margin-left:auto}
+.ar .tx{overflow-wrap:anywhere;flex:1}
+.ar .fa{display:grid;gap:3px}
+.ar .fa>span{display:flex;justify-content:space-between;gap:12px}
+.ar .fa span span{color:var(--text-2)}
+.ar .fa i{font-style:normal;font-weight:600;text-align:right}
+.mid,.low{display:grid;gap:14px;margin-bottom:14px}
+.mid{grid-template-columns:minmax(0,1fr) 270px}
+.low{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.low>:only-child{grid-column:1/-1}
+.marks{position:relative;height:24px;margin-top:4px}
+.marks span{position:absolute;bottom:2px;font-weight:600;font-size:.94em;white-space:nowrap;transform:translateX(-50%)}
+.marks span.e{transform:translateX(-100%)}
+.day{position:relative;display:flex;align-items:flex-end;gap:2px;height:104px;border-bottom:1px solid var(--text-3)}
+.day i{flex:1;min-width:0;background:#2F7FA6}
+.day i.b-off{background:var(--fail)}
+.day i.b-part{background:var(--warn)}
+.day i.b-none{height:100%;background:var(--hatch)}
+.day u{position:absolute;top:0;bottom:0;border-left:2px solid}
+.hours{display:flex;justify-content:space-between;margin-top:5px;color:var(--text-2);font-size:.94em}
+.keyl{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:8px;color:var(--text-2);font-size:.94em}
+.keyl i{display:inline-block;width:12px;height:12px;margin-right:7px;background:#2F7FA6}
+.keyl .b-off{background:var(--fail)}.keyl .b-part{background:var(--warn)}.keyl .b-none{background:var(--hatch)}
+.sp .nums{list-style:none;padding:0;display:grid;gap:12px}
+.nums li{display:grid;grid-template-columns:26px minmax(34px,auto) minmax(0,1fr);gap:12px;align-items:center}
+.nums svg{color:var(--hud)}
+.nums b{font:600 1.65em/1.1 var(--f-hud)}
+.nums span{color:var(--text-2)}
+.btn1{margin-top:12px;padding:9px 17px;border:0;border-radius:4px;background:var(--hud);color:#03121B;font-weight:600;cursor:pointer}
+.sp .feed1{list-style:none;padding:0}
+.feed1 li{display:grid;grid-template-columns:3em 20px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px solid var(--line-2);overflow-wrap:anywhere}
+.feed1 li:first-child{border-top:0}
+.sp .feed1 svg.ic{width:19px;height:19px;margin-top:3px}
+.feed1 time,.feed1 li.dy{color:var(--text-2)}
+.feed1 li.dy{display:block;font-weight:600}
 .st{font-weight:600;white-space:nowrap}
 .ar .st::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 2px 12px;border:solid var(--text-3);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .sp .links{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:20px}
@@ -607,10 +651,18 @@ body.simple main{padding:0}
 .fo[aria-checked="true"]{border-color:var(--hud);background:var(--bg-3)}
 .fo[aria-checked="true"]::before{border-color:var(--hud);background:radial-gradient(var(--hud) 0 4px,transparent 5px)}
 .fo small{font-size:.8em;color:var(--text-2)}
+@media (max-width:1180px){
+  .areas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mid,.low{grid-template-columns:minmax(0,1fr)}
+  .sp .nums{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+}
 @media (max-width:600px){
   .sp{padding:18px 16px 32px}
-  .ar{grid-template-columns:30px minmax(0,1fr) auto;padding:14px}
-  .ar .tx{grid-column:2/-1;grid-row:2}
+  .sp .hd .links{margin-left:0}
+  .areas{grid-template-columns:minmax(0,1fr)}
+  #p-start h1{font-size:1.7em}
+  .marks span:nth-child(n+2){display:none}
+  .hours span:nth-child(even){display:none}
   .it{grid-template-columns:minmax(0,1fr);padding:14px}
 }
 
@@ -751,7 +803,7 @@ const lab = (t) => Array.from(t.s, ch => HIDDEN.test(ch) ? "[" + cpName(ch) + "]
 const isT = (v) => v instanceof Txt;
 const tbase = (t) => new Txt(t.s.split("\\").pop());
 
-const TAGS = new Set(["div","span","section","article","header","aside","p","b","small","h1","h2","h3","ul","ol","li","dl","dt","dd","table","thead","tbody","tr","th","td","br","button","input","label","time","i","details","summary"]);
+const TAGS = new Set(["div","span","section","article","header","aside","p","b","small","h1","h2","h3","ul","ol","li","dl","dt","dd","table","thead","tbody","tr","th","td","br","button","input","label","time","i","u","details","summary"]);
 const ATTRS = new Set(["class","id","role","tabindex","title","type","datetime","for","placeholder","aria-label","aria-labelledby","aria-describedby","aria-hidden","aria-selected","aria-controls","aria-pressed","aria-checked","aria-live","aria-modal","aria-orientation","data-tab","data-go","data-tip","data-age","data-count","data-v","data-max","data-snapclock","data-kind","data-first","data-ecg","data-scn","data-rowseq","data-nav","data-more","data-font","data-ago"]);
 const SVGNS = "http://www.w3.org/2000/svg";
 const SVG_TAGS = new Set(["svg","g","path","rect","circle","line","text"]);
@@ -2261,8 +2313,8 @@ const two = (n) => String(n).padStart(2, "0");
 function localDay(iso){
   const t = new Date(iso), n = new Date(now());
   const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
-  const day = days === 0 ? "" : days === 1 ? "yesterday" : t.toLocaleDateString("en-GB", {day:"numeric", month:"long", year: t.getFullYear() === n.getFullYear() ? undefined : "numeric"});
-  return {day, on: days > 1 || days < 0 ? "on " : "", time: two(t.getHours()) + ":" + two(t.getMinutes())};
+  const day = days === 0 ? "" : days === 1 ? "yesterday" : days === -1 ? "tomorrow" : t.toLocaleDateString("en-GB", {day:"numeric", month:"long", year: t.getFullYear() === n.getFullYear() ? undefined : "numeric"});
+  return {day, on: days > 1 || days < -1 ? "on " : "", time: two(t.getHours()) + ":" + two(t.getMinutes())};
 }
 const dayAt = (iso) => { const x = localDay(iso); return (x.day || "today") + " at " + x.time; };
 const at = (iso) => { const x = localDay(iso); return (x.day ? x.on + x.day + " " : "") + "at " + x.time; };
@@ -2272,6 +2324,7 @@ function ago(sec){
   const [n, unit] = sec < 60 ? [sec, "second"] : sec < 3600 ? [Math.floor(sec / 60), "minute"] : sec < 172800 ? [Math.floor(sec / 3600), "hour"] : [Math.floor(sec / 86400), "day"];
   return n + " " + unit + (n === 1 ? "" : "s");
 }
+const brief = (iso) => { const x = localDay(iso); return (x.day ? x.day + " " : "") + x.time; };
 const andList = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const low1 = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -2409,17 +2462,19 @@ function simple(){
     const said = top.length ? [...top[0].title, also ? " " + also : top.length > 1 ? " " + (top.length - 1) + " more to look at." : ""] : null;
     const text = stale ? (said ? ["As of " + dayAt(snapISO()) + ": ", ...said] : ["Nothing newer than " + dayAt(snapISO()) + " is known."])
       : said || [unk ? unk.t : !parts[0] ? "Nothing is known about this." : parts[0].lv === "ok" && disk ? "Defender is on and " + low1(disk.t) : parts[0].t];
-    return {...A, lv, text, look, notes: mine.filter(g => g.lv === "note"), parts};
+    return {...A, lv, text, look, notes: mine.filter(g => g.lv === "note"), parts, facts: cardFacts(A.id, mine)};
   });
   return {facts:list, alerts, areas, stale};
 }
 /* What an area may say besides its problems: {lv: ok, unk, nc or note, t}. The first one carries the area. No sentence claims more
    than its block says, and one whose opposite is already listed as a problem is left out. */
+const ruleWorks = (k) => D().alerts.status === "collected" && D().alerts.rules.some(r => ruleKey(r.id) === k && (r.status === "evaluated" || r.status === "reduced"));
+// A rule still counts as evaluated while one of its sources is not read, so "nothing found" is not said then.
+const blind = (...names) => unhealthy().some(c => names.includes(c.name));
+// Windows writes connections down only when told to; with none at all in 24 hours, "no new program online" would claim too much.
+const noNet = () => { const a = blk(D().activity); return !!a && a.counts.outbound === 0; };
 function partsOf(id, mine){
   const d = D(), out = [], say = (lv, t, x) => out.push({lv, t, ...x}), has = (...k) => mine.some(g => k.includes(g.id) && g.lv !== "note"), al = d.alerts;
-  const works = (k) => al.status === "collected" && al.rules.some(r => ruleKey(r.id) === k && (r.status === "evaluated" || r.status === "reduced"));
-  // A rule still counts as evaluated while one of its sources is not read, so "nothing found" is not said then.
-  const blind = (...names) => unhealthy().some(c => names.includes(c.name));
   if (id === "protection"){
     const df = d.protection.defender, ne = notEnforced(df), bl = d.protection.bitlocker;
     if (df.status === "not_collected") say("nc", "wardbook is not set up to check Defender.");
@@ -2435,15 +2490,15 @@ function partsOf(id, mine){
     if (al.status === "unknown") say("unk", "wardbook can't tell if Defender found a threat.");
     else if (al.status !== "collected") say("nc", "wardbook is not set up to warn you about threats.");
     else if (blind("defender") && !has("malware")) say("unk", "wardbook can't read Defender's reports right now.");
-    else if (works("malware") && !has("malware")) say("ok", "No warning about a threat is open.");
+    else if (ruleWorks("malware") && !has("malware")) say("ok", "No warning about a threat is open.");
   } else if (id === "programs"){
     if (al.status === "unknown") say("unk", "wardbook can't tell if there are new programs.");
     else if (al.status !== "collected") say("nc", "wardbook is not set up to look for new programs.");
     else {
-      if (!works("unknown-program") || blind("sysmon", "codeintegrity") && !has("unknown-program")) say("unk", "wardbook can't look for new programs right now.");
+      if (!ruleWorks("unknown-program") || blind("sysmon", "codeintegrity") && !has("unknown-program")) say("unk", "wardbook can't look for new programs right now.");
       else if (!has("unknown-program")) say("ok", "No new or unknown program needs a look.");
-      if (!works("first-outbound") || blind("security") && !has("first-outbound")) say("unk", "wardbook can't look for programs that go online right now.");
-      else if (!has("first-outbound")) say("ok", "No program that went online needs a look.");
+      if (!ruleWorks("first-outbound") || blind("security") && !has("first-outbound")) say("unk", "wardbook can't look for programs that go online right now.");
+      else if (!has("first-outbound")) noNet() ? say("note", "No connection was recorded in the last 24 hours, so programs that go online may be missed.") : say("ok", "No program that went online needs a look.");
     }
   } else if (id === "recording"){
     const ch = blk(d.integrity.chain), cp = cpInfo();
@@ -2466,15 +2521,99 @@ function partsOf(id, mine){
   }
   return out;
 }
+/* The three short facts on an area's card: [what, value, level or ""]. Unknown is said, never left as a zero. */
+const CANT = ["Can't tell", "unk"];
+function cardFacts(id, mine){
+  const d = D(), not = (b) => b.status === "unknown" ? CANT : ["Not set up", "nc"], count = (n) => n == null ? CANT : [fmtN(n), ""];
+  if (id === "protection"){
+    const df = d.protection.defender, c = df.status === "collected", scan = c ? [df.quick_scan_end, df.full_scan_end].filter(Boolean).sort().pop() : null;
+    return [["Real-time scanning", ...(!c ? not(df) : df.realtime === "disabled" ? ["Off", "fail"] : !notEnforced(df) ? ["On", "ok"] : notEnforced(df).kind === "known" ? ["Stepped back", "unk"] : CANT)],
+      ["Tamper protection", ...(!c ? not(df) : df.tamper === "on" ? ["On", "ok"] : df.tamper === "off" ? ["Off", "warn"] : CANT)],
+      ["Last scan", ...(!c ? not(df) : scan ? [brief(scan), ""] : ["None known", ""])]];
+  }
+  if (id === "programs"){
+    const open = (key, ...from) => { const n = mine.filter(g => g.id === key).reduce((sum, g) => sum + g.n, 0); return n ? [fmtN(n), "warn"] : d.alerts.status === "not_collected" ? ["Not set up", "nc"] : !ruleWorks(key) || blind(...from) ? CANT : key === "first-outbound" && noNet() ? ["Not recorded", "nc"] : ["0", ""]; };
+    const on = [d.programs.app_control, d.programs.outbound].filter(b => b.status === "collected");
+    return [["New, to check", ...open("unknown-program", "sysmon", "codeintegrity")], ["New online, to check", ...open("first-outbound", "security")],
+      ["Blocked in 24 hours", ...(!on.length ? not(d.programs.app_control) : on.some(b => b.blocked_24h == null) ? CANT : count(on.reduce((n, b) => n + b.blocked_24h, 0)))]];
+  }
+  if (id === "recording"){
+    const cols = collectorsOf(), good = cols.filter(c => HEALTHY.has(c.state)).length, ch = d.integrity.chain, c = ch.status === "collected";
+    return [["Sources working", ...(cols.length ? [good + " of " + cols.length, good < cols.length ? "warn" : "ok"] : ["Not set up", "nc"])],
+      ["Record unchanged", ...(!c ? not(ch) : ch.result === "ok" ? ["Yes", "ok"] : ["No", "fail"])], ["Last checked", ...(c ? [brief(ch.checked_at), ""] : not(ch))]];
+  }
+  const jb = d.jobs, j = jb.status !== "collected" ? null : jb.items.filter(x => x.kind === "backup" && x.status !== "not_configured").sort((a, b) => (a.started || "") < (b.started || "") ? 1 : -1)[0];
+  if (!j) return [["Last backup", ...(jb.status === "unknown" ? CANT : ["None", ""])], ["Next backup", ...(jb.status === "unknown" ? CANT : ["None planned", ""])]];
+  const took = j.status === "completed" && j.started && j.finished ? (ms(j.finished) - ms(j.started)) / 1000 : null, next = j.interval_seconds && j.started ? ms(j.started) + j.interval_seconds * 1000 : null;
+  return [["Last backup", ...(j.status === "running" ? ["Running now", ""] : j.status === "failed" ? ["Failed", "warn"] : j.status !== "completed" ? CANT : j.finished || j.started ? [brief(j.finished || j.started), "ok"] : CANT)],
+    ["It took", ...(took != null && took >= 0 ? [ago(took), ""] : ["Not known", ""])],
+    ["Next backup", ...(!next ? ["None planned", ""] : next < now() ? ["Was due " + brief(isoS(next)), "warn"] : [brief(isoS(next)), ""])]];
+}
+/* The last 24 hours in 96 parts of 15 minutes, all sources together. n: entries; k: off (Defender off), part (a source was not read), none (no data). */
+function dayParts(){
+  const rs = blk(D().record_strip), end = now(), start = end - 864e5, df = blk(D().protection.defender), ev = df && df.realtime === "disabled" && df.realtime_event;
+  if (!rs || !rs.lanes.length) return null;
+  const off = ev && ev.event === "5001" ? ms(ev.time) : Infinity, lanes = rs.lanes.map(laneBuckets), gaps = [...new Set([...rs.lanes.map(l => l.source), "service"])].flatMap(laneGaps);
+  return Array.from({length:96}, (_, i) => {
+    const from = start + i * 9e5, to = from + 9e5, got = lanes.map(l => l[i]).filter(b => !b.nodata && !b.after);
+    return {n:got.reduce((sum, b) => sum + b.n, 0), k: !got.length ? "none" : to > off ? "off" : gaps.some(g => Math.min(to, g.to) - Math.max(from, g.from) >= 4.5e5) ? "part" : ""};
+  });
+}
+// Marks above the chart, most important first; one that would cover another is left out (the cards and the list of events name the newest).
+function dayMarks(){
+  const d = D(), end = now(), df = blk(d.protection.defender), ev = df && df.realtime === "disabled" && df.realtime_event, jobs = blk(d.jobs), act = blk(d.activity), out = [];
+  const put = (iso, lv, t) => { const x = iso ? (ms(iso) - end + 864e5) / 864e5 * 100 : -1; if (x >= 0 && x <= 100 && !out.some(m => Math.abs(m.x - x) < 24)) out.push({x, lv, t:t + " " + localDay(iso).time}); };
+  if (ev && ev.event === "5001") put(ev.time, "fail", "Defender off");
+  if (jobs) jobs.items.filter(j => j.kind === "backup" && j.status === "completed").forEach(j => put(j.finished, "ok", "Backup finished"));
+  if (act) act.recent.filter(a => a.kind === "installs").slice(0, 1).forEach(a => put(a.time, "info", "Program installed"));
+  d.integrity.gaps.filter(g => g.action === "service_stopped").map(g => g.start).filter(Boolean).sort().reverse().forEach(t => put(t, "info", "Recording paused"));
+  return out;
+}
+// How often something happened in 24 hours. 0 is only said when a source that would have seen it is read now.
+function dayCounts(){
+  const a = blk(D().activity), c = a && a.counts, reads = (...names) => comps().some(x => names.includes(x.name) && HEALTHY.has(x.state));
+  if (!c) return null;
+  const row = (icon, n, one, many, none, seen) => n == null ? [icon, "?", many + ": can't tell"] : !n && !seen ? [icon, "–", none] : [icon, fmtN(n), n === 1 ? one : many];
+  return [row("e-download", c.downloads, "download", "downloads", "downloads are not recorded", reads("sysmon", "browser")), row("e-install", c.installs, "install", "installs", "installs are not recorded", reads("msi", "appx", "dpkg")),
+    row("e-run", c.executions, "program start", "program starts", "program starts are not recorded", reads("security", "sysmon", "auditd")),
+    c.outbound === 0 ? ["e-net", "–", "no connections were recorded"] : row("e-net", c.outbound_first_seen, "new program online", "new programs online", "", true)];
+}
+/* The newest events in plain words. Neighbours of the same kind are one line: {time, icon, lv, t}.
+   Such a line has no number: the service sends only the newest events of each kind, so a count here would be too low. */
+function happened(){
+  const act = blk(D().activity), out = [];
+  if (!act) return null;
+  const name = (v) => isT(v) && v.s !== "" ? tbase(v) : null;
+  const word = (a) => {
+    const f = a.first_seen === true, more = (who, one, many, none) => (n, x) => n > 1 ? ["Several " + many] : [x(who) || none, " " + one];
+    switch (a.kind){
+      case "downloads": return ["e-download", "", more("path", a.action === "possible_download" ? "was probably downloaded" : "was downloaded", "files were downloaded", "A file")];
+      case "executions": return ["e-run", "", more("image", "started", "programs started", "A program")];
+      case "installs": return ["e-install", "", more("package", "was installed", "programs were installed", "A program")];
+      case "software_changes": return a.action === "package_disappeared" ? ["e-install", "", more("package", "was removed", "programs were removed", "A program")] : ["e-install", "", more("package", "was changed", "programs were changed", "A program")];
+      case "outbound": return a.action === "summary" ? null : a.action === "deny" ? ["e-net", "warn", more("image", "was kept offline", "connections were blocked", "A program")] : f ? ["e-net", "warn", more("image", "went online for the first time", "programs went online for the first time", "A program")] : ["e-net", "", more("image", "went online", "connections went online", "A program")];
+      case "protection": return a.action === "state_observed" && a.state === "disabled" ? ["e-shield", "fail", () => ["Defender was switched off"]] : a.action === "state_observed" && a.state === "enabled" ? ["e-shield", "ok", () => ["Defender was switched on"]]
+        : a.action === "config_changed" ? ["e-shield", "", (n) => [n > 1 ? "Defender settings changed several times" : "A Defender setting changed"]] : ["e-shield", "", (n) => [n > 1 ? "Several reports from Defender" : "A report from Defender"]];
+      default: return ["e-gap", "", (n) => [a.action === "service_stopped" ? "Recording paused" : n > 1 ? "Parts of the recording were interrupted" : "Part of the recording was interrupted"]];
+    }
+  };
+  for (const a of act.recent.slice().sort(byTdesc)){
+    const w = word(a); if (!w) continue;
+    const key = [a.kind, a.action, a.state, w[1], localDay(a.time).day].join("|"), last = out[out.length - 1];
+    if (last && last.key === key) last.n++; else out.push({key, a, n:1, w, time:a.time});
+  }
+  return out.map(({a, n, w, time}) => ({time, icon:w[0], lv:w[1], t:w[2](n, (k) => k === "package" ? (isT(a.package) && a.package.s !== "" ? a.package : null) : name(a[k]))}));
+}
+// The area to start with, or null.
+const firstArea = (m) => m.areas.filter(a => a.lv === "fail" || a.lv === "warn").sort((a, b) => ORDER[a.lv] - ORDER[b.lv])[0] || null;
 function headline(m){
   const of = (...lv) => m.areas.filter(a => lv.includes(a.lv)), look = of("fail", "warn"), unk = of("unk"), nc = of("nc"), names = (a) => andList(a.map(x => x.name));
-  const checked = ["Checked ", h("span", {"data-ago":""}, ago(snapAge())), " ago."];
   const off = nc.length ? (nc.length === 1 ? "1 area is" : nc.length + " areas are") + " not set up: " + names(nc) + ". " : "";
   if (look.length) return {head: look.length === 4 ? "All 4 areas need a look" : look.length + " of 4 areas " + (look.length === 1 ? "needs" : "need") + " a look",
-    sub:["Start with " + look.sort((a, b) => ORDER[a.lv] - ORDER[b.lv])[0].name + "." + (unk.length ? " wardbook can't tell about " + names(unk) + "." : "")]};
-  if (unk.length) return {head: unk.length === 4 ? "wardbook can't tell right now" : "wardbook can't check " + unk.length + " of 4 areas", sub:[unk.length === 4 ? "" : "It can't tell about " + names(unk) + ". ", off, checked]};
-  if (nc.length) return {head: nc.length === 4 ? "Nothing is set up yet" : "Nothing needs your attention", sub:[off, checked]};
-  return {head:"All 4 areas look good", sub:checked};
+    sub:["Start with " + firstArea(m).name + "." + (unk.length ? " wardbook can't tell about " + names(unk) + "." : "")]};
+  if (unk.length) return {head: unk.length === 4 ? "wardbook can't tell right now" : "wardbook can't check " + unk.length + " of 4 areas", sub:[unk.length === 4 ? "" : "It can't tell about " + names(unk) + ". ", off]};
+  if (nc.length) return {head: nc.length === 4 ? "Nothing is set up yet" : "Nothing needs your attention", sub:[off]};
+  return {head:"All 4 areas look good", sub:["Nothing needs your attention."]};
 }
 // The page states that are not data (STATES), and a stale snapshot, in plain words. No area is good then.
 const PLAIN = {
@@ -2497,12 +2636,47 @@ const lvWord = (lv) => h("span", {class:"st c-" + lv}, WORD[lv]);
 const stepsEl = (todo) => todo.length ? [h("p", {class:"todo"}, "What to do"), h("ol", {class:"steps"}, todo.map(x => h("li", null, x)))] : null;
 const moreBtn = (key, n) => h("button", {type:"button", class:"link", id:"more-" + key, "data-more":key}, "Show all (" + fmtN(n) + ")");
 const troubleOf = () => { const s = PLAIN[ok() ? "stale" : st.phase]; return {head:s.head, lead: ok() ? "The last report is from " + dayAt(snapISO()) + ". This page can't tell what happened after that." : s.lead, steps:stepsEl(s.todo)}; };
+const SHOWN_EVENTS = 6;
+function dayEl(){
+  const parts = dayParts(), title = h("h2", null, isStale() ? "The last 24 hours, as far as known" : "The last 24 hours on this PC");
+  if (!parts) return h("div", {class:"box"}, title, h("p", {class:"soft"}, D().record_strip.status === "collected" ? "Nothing is recorded yet." : "wardbook can't show this right now."));
+  // Square root: one very busy quarter of an hour would otherwise flatten the rest of the day.
+  const max = Math.sqrt(Math.max(1, ...parts.map(p => p.n))), marks = dayMarks(), has = (k) => parts.some(p => p.k === k), start = now() - 864e5;
+  const key = [["", "Activity"], ["off", "Defender off"], ["part", "Not everything was recorded"], ["none", "Nothing known"]].filter(([k]) => has(k));
+  return h("div", {class:"box"}, title,
+    h("div", {class:"marks"}, marks.map(m => css(h("span", {class:"c-" + m.lv + (m.x > 88 ? " e" : "")}, m.t), "left", Math.max(8, m.x), "%"))),
+    h("div", {class:"day", role:"img", "aria-label":"Recorded activity in the last 24 hours. " + key.slice(has("") ? 1 : 0).map(([, t]) => t + " for part of it.").join(" ")},
+      parts.map(p => p.k === "none" ? h("i", {class:"b-none"}) : css(h("i", p.k ? {class:"b-" + p.k} : null), "height", p.n ? Math.max(3, Math.sqrt(p.n) / max * 100) : 0, "%")), marks.map(m => css(h("u", {class:"c-" + m.lv}), "left", m.x, "%"))),
+    h("div", {class:"hours"}, [0, 6, 12, 18].map(x => h("span", null, brief(isoS(start + x * 36e5)))), h("span", null, "now")),
+    h("div", {class:"keyl"}, key.map(([k, t]) => h("span", null, h("i", {class: k ? "b-" + k : null}), t)), h("span", null, "Higher means more activity.")));
+}
+function numsEl(){
+  const rows = dayCounts();
+  return h("div", {class:"box"}, h("h2", null, "In those 24 hours"), !rows ? h("p", {class:"soft"}, "wardbook can't count this right now.")
+    : h("ul", {class:"nums"}, rows.map(([icon, n, t]) => h("li", null, ic(icon), h("b", null, n), h("span", null, t)))));
+}
+function firstEl(m){
+  const a = firstArea(m), g = a && a.look.find(x => x.id !== "stale"), unk = m.areas.find(x => x.lv === "unk");
+  if (g) return h("div", {class:"box"}, h("h2", null, "Do this first"), h("p", null, g.why), h("ol", {class:"steps"}, g.todo.map(x => h("li", null, x))), h("button", {type:"button", class:"btn1", id:"to-first", "data-nav":"area/" + a.id}, "Open " + a.name));
+  if (unk) return h("div", {class:"box"}, h("h2", null, "Do this first"), h("p", null, "wardbook can't tell everything about " + unk.name + ". Open it to see what is missing."), h("button", {type:"button", class:"btn1", id:"to-first", "data-nav":"area/" + unk.id}, "Open " + unk.name));
+  return h("div", {class:"box"}, h("h2", null, "Nothing to do"), h("p", null, "wardbook found nothing that needs you."));
+}
+function feedEl1(){
+  const all = happened(), rows = []; let day = "";
+  (all || []).slice(0, SHOWN_EVENTS).forEach(e => { const x = localDay(e.time); if (x.day !== day) rows.push(h("li", {class:"dy"}, cap(x.day || "today"))); day = x.day;
+    rows.push(h("li", null, h("time", {datetime:e.time}, x.time), h("span", {class: e.lv ? "c-" + e.lv : "soft"}, ic(e.icon)), h("span", null, kidsEl(e.t)))); });
+  return h("div", {class:"box"}, h("h2", null, "What happened"), rows.length ? h("ul", {class:"feed1"}, rows) : h("p", {class:"soft"}, all ? "Nothing was recorded in the last 24 hours." : "wardbook can't list this right now."));
+}
 function viewStart(){
-  const m = ok() ? simple() : null, x = m && !m.stale ? headline(m) : null, p = x ? null : troubleOf();
+  const m = ok() ? simple() : null, x = m && !m.stale ? headline(m) : null, p = x ? null : troubleOf(), a1 = x && firstArea(m);
   const areas = m ? m.areas : AREAS.map(a => ({...a, lv:"unk", text:"Nothing is known right now."}));
-  return h("div", null, h("p", {class:"name"}, "wardbook"), h("h1", {tabindex:"-1"}, x ? x.head : p.head), h("p", {class:"soft"}, x ? x.sub : p.lead), p ? p.steps : null,
-    h("div", {class:"areas"}, areas.map(a => h("button", {type:"button", class:"ar", id:"ar-" + a.id, "data-nav":"area/" + a.id}, lvIcon(a.lv), h("b", null, a.name), h("span", {class:"tx"}, kidsEl(a.text)), lvWord(a.lv)))),
-    h("p", {class:"links"}, navBtn("to-tech", "overview", "Technical details"), navBtn("to-settings", "settings", "Settings")),
+  // A problem is the headline itself; how many areas need a look is the line below it.
+  return h("div", null, h("div", {class:"hd"}, h("p", {class:"name"}, ic("a-protection"), "wardbook"), m ? h("p", {class:"soft live"}, "Last report ", h("span", {"data-ago":""}, ago(snapAge())), " ago") : null,
+      h("p", {class:"links"}, navBtn("to-tech", "overview", "Technical details"), navBtn("to-settings", "settings", "Settings"))),
+    h("h1", {tabindex:"-1"}, a1 ? kidsEl(a1.look[0].title) : x ? x.head : p.head), h("p", {class:"soft"}, a1 ? [x.head + ". ", x.sub] : x ? x.sub : p.lead), p ? p.steps : null,
+    h("div", {class:"areas"}, areas.map(a => h("button", {type:"button", class:"ar c-" + a.lv, id:"ar-" + a.id, "data-nav":"area/" + a.id}, h("span", {class:"top1"}, lvIcon(a.lv), h("b", null, a.name), lvWord(a.lv)), h("span", {class:"tx"}, kidsEl(a.text)),
+      a.facts ? h("span", {class:"fa"}, a.facts.map(([k, v, lv]) => h("span", null, h("span", null, k), " ", h("i", {class: lv && !m.stale ? "c-" + lv : null}, v)))) : null))),
+    m ? [h("div", {class:"mid"}, dayEl(), numsEl()), h("div", {class:"low"}, p ? null : firstEl(m), feedEl1())] : null,
     h("p", {class:"quiet"}, "wardbook sees a lot, but not everything. Good means that nothing it checks needs your attention."));
 }
 function itemEl(g){

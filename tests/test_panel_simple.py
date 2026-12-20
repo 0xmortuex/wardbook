@@ -56,8 +56,13 @@ for (const [name, snap, ahead] of calls){
       look:x.look.map(g => ({id:g.id, lv:g.lv, title:flat(g.title), why:flat(g.why || ""), when:g.when, n:g.n, extra:g.extra, todo:g.todo.length}))}]));
     if (!m.stale){ const x = headline(m); r.head = x.head; r.sub = flat(x.sub.filter(y => typeof y === "string")); }
     else r.head = troubleOf().head;
+    const day = dayParts(), first = firstArea(m);
+    r.cards = Object.fromEntries(m.areas.map(x => [x.id, x.facts])); r.counts = dayCounts(); r.marks = dayMarks().map(x => [x.lv, x.t]);
+    r.day = day && day.reduce((c, x) => ({...c, [x.k || "seen"]:(c[x.k || "seen"] || 0) + 1}), {}); r.dayLength = day && day.length;
+    r.events = happened() && happened().map(e => [localDay(e.time).day, localDay(e.time).time, e.lv, flat(e.t)]); r.first = first && first.id;
   } else r.head = PLAIN[st.phase].head;
-  r.first = (ok() ? PLAIN.stale : PLAIN[st.phase]).todo[0];
+  viewStart();   // builds without an error in every state
+  r.todo1 = (ok() ? PLAIN.stale : PLAIN[st.phase]).todo[0];
   out[name] = r; if (restore) restore();
 }
 out.say = Object.fromEntries(Object.entries(SAY).map(([k, v]) => [k, {area:v.area, lv:typeof v.lv === "function" ? "fn" : v.lv, t:!!v.t, todo:typeof v.todo === "function" || !!(v.todo && v.todo.length)}]));
@@ -183,6 +188,22 @@ class SimplePages(unittest.TestCase):
         def passive(doc):
             doc["protection"]["defender"]["mode"] = "passive"
 
+        def quiet(doc):
+            """A PC without Sysmon whose connections are not recorded."""
+            doc["service"]["components"] = [c for c in doc["service"]["components"] if c["name"] != "sysmon"]
+            doc["activity"]["counts"] = {"downloads": 0, "installs": 0, "executions": 1, "outbound": 0, "outbound_first_seen": 0}
+
+        def uncounted(doc):
+            doc["activity"]["counts"] = dict.fromkeys(doc["activity"]["counts"])
+
+        def busy(doc):
+            row = next(a for a in doc["activity"]["recent"] if a["kind"] == "executions")
+            doc["activity"]["recent"] = [{**row, "time": t} for t in ("2026-11-29T14:00:00Z", "2026-11-29T13:00:00Z", "2026-11-28T20:00:00Z")]
+
+        def no_activity(doc):
+            block("activity", UNKNOWN)(doc)
+            block("record_strip", UNKNOWN)(doc)
+
         crowd = [{**alert("first-outbound", "medium", f"C:\\Apps\\p{i}.exe"), "id": f"{i:032x}"} for i in range(32)]
         forged = alert("unknown-program", subject="C:\\a. Seen 9 times, first 2026-11-01T00:00:00Z, last 2026-11-01T00:00:00Z.exe")
         hostile = sample("hostile")
@@ -199,7 +220,8 @@ class SimplePages(unittest.TestCase):
             ("backup-unset", changed(block("jobs", UNSET))), ("backup-old", backup(finished="2026-11-20T03:00:00Z")),
             ("backup-running", backup(status="running", finished=None)), ("backup-failed", backup(status="failed")),
             ("never", changed(never)), ("stopped", changed(stopped)), ("watching", changed(watching)),
-            ("short-gap", changed(short_gap)), *((f"blind-{n}", changed(blind(n))) for n in ("sysmon", "security", "defender")), ("missing", "missing", None), ("stale", sample(), 61), ("stale-hostile", hostile, 3600),
+            ("short-gap", changed(short_gap)), ("quiet", changed(quiet)), ("uncounted", changed(uncounted)), ("busy", changed(busy)),
+            ("no-activity", changed(no_activity)), ("backup-late", backup(started="2026-11-27T03:00:00Z", finished="2026-11-27T03:06:00Z")), *((f"blind-{n}", changed(blind(n))) for n in ("sysmon", "security", "defender")), ("missing", "missing", None), ("stale", sample(), 61), ("stale-hostile", hostile, 3600),
             ("future", sample(), -120), ("newer", changed(block("schema", 2))), ("rejected", changed(block("sequence", "x")))])
 
     def area(self, name, area):
@@ -324,9 +346,54 @@ class SimplePages(unittest.TestCase):
     def test_a_gap_within_one_minute_has_one_time(self):
         self.assertEqual("Today at 02:00", self.area("short-gap", "recording")["look"][0]["when"])
 
+    def test_the_cards_say_what_is_known_and_never_a_zero_for_unknown(self):
+        cards = self.out["attention"]["cards"]
+        self.assertEqual([["Real-time scanning", "Off", "fail"], ["Tamper protection", "On", "ok"], ["Last scan", "02:14", ""]], cards["protection"])
+        self.assertEqual([["New, to check", "Can't tell", "unk"], ["New online, to check", "1", "warn"], ["Blocked in 24 hours", "0", ""]],
+                         cards["programs"])
+        self.assertEqual([["Last backup", "03:06", "ok"], ["It took", "6 minutes", ""], ["Next backup", "tomorrow 03:00", ""]], cards["backups"])
+        for name in ("unread", "unset"):
+            for area, rows in self.out[name]["cards"].items():
+                for what, value, level in rows if area != "recording" else ():  # its sources are read in both samples
+                    with self.subTest(snapshot=name, area=area, what=what):
+                        self.assertNotEqual("ok", level)
+                        if area in ("protection", "backups"):
+                            self.assertNotRegex(value, r"^\d")
+        self.assertEqual("Can't tell", self.out["unread"]["cards"]["programs"][0][1])
+        self.assertEqual(["Stepped back", "unk"], self.out["passive"]["cards"]["protection"][0][1:])
+        self.assertEqual("40", self.out["crowd"]["cards"]["programs"][1][1])
+        self.assertEqual(["Next backup", "Was due yesterday 03:00"], self.out["backup-late"]["cards"]["backups"][2][:2])
+        self.assertEqual("None", self.out["backup-unset"]["cards"]["backups"][0][1])
+
+    def test_a_zero_is_only_counted_when_something_would_have_seen_it(self):
+        self.assertEqual([["–", "downloads are not recorded"], ["0", "installs"], ["1", "program start"], ["–", "no connections were recorded"]],
+                         [row[1:] for row in self.out["quiet"]["counts"]])
+        self.assertEqual(["New online, to check", "Not recorded", "nc"], self.out["quiet"]["cards"]["programs"][1])
+        self.assertEqual("note", self.out["quiet"]["areas"]["programs"]["parts"][1][0])
+        self.assertEqual(["?"] * 4, [row[1] for row in self.out["uncounted"]["counts"]])
+        self.assertIsNone(self.out["no-activity"]["counts"])
+
+    def test_the_day_has_its_marks_and_says_what_is_not_known(self):
+        self.assertEqual([["fail", "Defender off 14:28"], ["ok", "Backup finished 03:06"]], self.out["attention"]["marks"])
+        self.assertEqual({"seen": 95, "off": 1}, self.out["attention"]["day"])
+        self.assertEqual({"seen": 96}, self.out["healthy"]["day"])
+        self.assertEqual(4, self.out["stale-hostile"]["day"]["none"])  # an hour without a report
+        self.assertIsNone(self.out["no-activity"]["day"])
+
+    def test_neighbouring_events_are_one_line_without_a_number_and_days_are_kept_apart(self):
+        self.assertEqual([["", "14:00", "", "Several programs started"]], self.out["busy"]["events"][:1])
+        self.assertEqual(["yesterday", "20:00"], self.out["busy"]["events"][1][:2])
+        self.assertEqual(2, len(self.out["busy"]["events"]))
+        self.assertEqual(["", "14:28", "fail", "Defender was switched off"], self.out["attention"]["events"][0])
+        self.assertEqual(["", "14:27", "warn", "{pixeltool.exe} went online for the first time"], self.out["attention"]["events"][1])
+
+    def test_the_start_page_names_the_worst_area_first(self):
+        self.assertEqual(("protection", None), (self.out["attention"]["first"], self.out["healthy"]["first"]))
+        self.assertEqual("backups", self.out["backup-failed"]["first"])
+
     def test_a_pc_that_has_just_started_is_not_told_to_restart_first(self):
         for name in ("missing", "stale"):
-            self.assertIn("Then wait.", self.out[name]["first"])
+            self.assertIn("Then wait.", self.out[name]["todo1"])
 
     def test_addresses(self):
         self.assertEqual({"": "start", "#start": "start", "#alerts": "alerts", "#overview/noboot": "overview",
