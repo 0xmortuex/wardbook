@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jKXEt2oP4/Ux4UwL695byI/FU3A5bgZ6Hz/QVdcEwTs=' 'self'; style-src 'sha256-EYgRT1ZFYoeDVu3LQq0Nd6A+slHL28nAEcTszeKz3m8='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types wardbook-loader">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-U84D6cK9HEZ3HNAT8H9iaskclLtcCGrpVsKpQvzxH4Y=' 'self'; style-src 'sha256-eBmZ5e8X6xlxd9adDEmPK4m6HWftWdZoz6OgbCaBZek='; img-src 'none'; font-src 'none'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types wardbook-loader">
 <meta name="referrer" content="no-referrer">
 <title>wardbook control panel</title>
 <style>
@@ -638,6 +638,9 @@ body.stale .hd .live::before{background:var(--unk)}
 .sp .steps li{margin-bottom:5px}
 .it{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 14px;padding:16px 18px;margin-bottom:10px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg-2)}
 .sp .it p{margin-top:4px;overflow-wrap:anywhere}
+.open{display:inline-block;margin:6px 0 0 10px;padding:4px 11px;border:1px solid var(--hud);border-radius:4px;background:transparent;color:var(--hud);font:inherit;font-weight:600;cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:0 10px}
+.acts .open{margin:12px 0 0;padding:8px 16px}
 .sp .todo,.sp .it .todo{font-weight:600;margin-top:12px}
 .sp .it ul{list-style:none;padding:0;margin-top:8px}
 .it li{overflow-wrap:anywhere}
@@ -741,7 +744,7 @@ body.stale .hd .live::before{background:var(--unk)}
   <section role="tabpanel" id="p-integrity" aria-labelledby="t-integrity" hidden></section>
   <section role="tabpanel" id="p-jobs" aria-labelledby="t-jobs" hidden></section>
 </main>
-<footer class="note" id="footnote">View-only. Times are UTC. This page reads only snapshot.js, the summary the wardbook service writes every 10 seconds next to it. It never reads the journal, never runs elevated and sends nothing. Changes go through wardbook's signed-approval flow, outside this panel.</footer>
+<footer class="note" id="footnote">View-only. Times are UTC. This page reads only snapshot.js, the summary the wardbook service writes every 10 seconds next to it. It never reads the journal, never runs elevated and sends nothing. Its Open buttons only open a page of Windows; you make the change there. Changes go through wardbook's signed-approval flow, outside this panel.</footer>
 
 <div id="boot" role="dialog" aria-modal="true" aria-labelledby="bootH" hidden></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
@@ -804,7 +807,7 @@ const isT = (v) => v instanceof Txt;
 const tbase = (t) => new Txt(t.s.split("\\").pop());
 
 const TAGS = new Set(["div","span","section","article","header","aside","p","b","small","h1","h2","h3","ul","ol","li","dl","dt","dd","table","thead","tbody","tr","th","td","br","button","input","label","time","i","u","details","summary"]);
-const ATTRS = new Set(["class","id","role","tabindex","title","type","datetime","for","placeholder","aria-label","aria-labelledby","aria-describedby","aria-hidden","aria-selected","aria-controls","aria-pressed","aria-checked","aria-live","aria-modal","aria-orientation","data-tab","data-go","data-tip","data-age","data-count","data-v","data-max","data-snapclock","data-kind","data-first","data-ecg","data-scn","data-rowseq","data-nav","data-more","data-font","data-ago"]);
+const ATTRS = new Set(["class","id","role","tabindex","title","type","datetime","for","placeholder","aria-label","aria-labelledby","aria-describedby","aria-hidden","aria-selected","aria-controls","aria-pressed","aria-checked","aria-live","aria-modal","aria-orientation","data-tab","data-go","data-tip","data-age","data-count","data-v","data-max","data-snapclock","data-kind","data-first","data-ecg","data-scn","data-rowseq","data-nav","data-more","data-font","data-ago","data-open","data-yes","data-help","data-undo"]);
 const SVGNS = "http://www.w3.org/2000/svg";
 const SVG_TAGS = new Set(["svg","g","path","rect","circle","line","text"]);
 const SVG_ATTRS = new Set(["class","viewBox","d","x","y","x1","x2","y1","y2","cx","cy","r","width","height","preserveAspectRatio","text-anchor","aria-hidden","focusable","data-s","data-m"]);
@@ -2305,7 +2308,7 @@ const AREAS = [
 ];
 const VIEW_AREA = {protection:"protection", programs:"programs", integrity:"recording", jobs:"backups", alerts:"protection"};
 const WORD = {fail:"Fix now", warn:"Check", unk:"Can't tell", nc:"Not set up", ok:"Good"};
-const ORDER = {fail:0, warn:1, unk:2, note:3};
+const ORDER = {fail:0, warn:1, unk:2, note:3, known:4};
 const SHOWN = 4, NAMES_SHOWN = 3, NAME_SHOWN = 60;   // entries and names before "Show all"; code points of a name before it is cut in the middle
 
 /* Times on these pages are this PC's local time; the day is named when it is not today. */
@@ -2327,6 +2330,16 @@ function ago(sec){
 const brief = (iso) => { const x = localDay(iso); return (x.day ? x.day + " " : "") + x.time; };
 const andList = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 const low1 = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+// A step that names a Windows page gets a button that opens it. Fixed addresses only: no snapshot text reaches them.
+// The Windows Security addresses are not documented by Microsoft; a wrong one opens Windows Security's start page.
+const OPENS = [["Manage settings", "Open Defender settings", "windowsdefender://threatsettings"],
+  ["Protection history", "Open Protection history", "windowsdefender://history"],
+  ["Virus & threat protection", "Open Virus & threat protection", "windowsdefender://threat"],
+  ["Installed apps", "Open Installed apps", "ms-settings:appsfeatures"],
+  ["Change your Windows password", "Open Sign-in options", "ms-settings:signinoptions"]];
+const openOf = (x) => typeof x === "string" ? OPENS.findIndex(([w]) => x.includes(w)) : -1;
+const stepLi = (x) => { const i = openOf(x);
+  return h("li", null, x, i < 0 ? null : h("button", {type:"button", class:"open", "data-open":String(i)}, OPENS[i][1])); };
 
 const OPEN_VTP = "Open Windows Security from the Start menu and choose Virus & threat protection.";
 const FULL_SCAN = "Open Windows Security, choose Virus & threat protection, then Scan options, and run a Full scan.";
@@ -2334,8 +2347,8 @@ const STARTED = "Did this PC start in the last 15 minutes? Then wait. After a st
 const RESTART = "Restart this PC, wait 15 minutes and look here again.";
 const TECH = "Still the same? Technical details, at the end of this page, shows the exact reason.";
 const SECOND = "Switch on the second computer and check that both computers are on the same network.";
-const KNOW_IT = ["Do you know this program, and did you mean to use it? Then there is nothing to do.",
-  "If you don't know it, don't open it again. " + FULL_SCAN, "To remove a program, open Settings, Apps, Installed apps."];
+const KNOW_IT = ["Don't open it again. " + FULL_SCAN, "To remove a program, open Settings, Apps, Installed apps."];
+const YOU = "Did you do this?", KNOWN_PROGRAM = (g) => g.n > 1 ? "Do you know these programs?" : "Do you know this program?";
 const MAKER = "wardbook notes every program it has not seen before. It can't confirm who made one. New does not mean harmful.";
 // What is missing while a part of the recording does not work (component name to words).
 const PARTW = {security:"Program starts and connections", sysmon:"Download details", defender:"Defender's reports", msi:"Program installs", appx:"Store app installs",
@@ -2349,45 +2362,50 @@ const jobFailed = (g) => { const j = g.facts[0].ref, t = j.finished || j.started
 const job = (area) => ({area, lv:"warn", t:jobFailed, why:"It runs again at its next planned time.", todo:["Look here again after its next run.", TECH]});
 
 /* One entry per alert rule (wardbook/alerts.py RULES; tests/test_panel_simple.py keeps the list complete) and per fact key of facts().
-   lv: fail Fix now, warn Check, unk Can't tell, note told but never a problem. t: title. list: the alerts name programs or threats. */
+   lv: fail Fix now, warn Check, unk Can't tell, note told but never a problem. t: title. list: the alerts name programs or threats.
+   ask: something the owner may have done: the question comes first, the steps only after "No, help me". done: the steps end with "Done".
+   Neither is there for what is wrong right now: that goes away when it is fixed. fine: told under "What is fine". */
 const SAY = {
-  "unknown-program":{area:"programs", lv:"warn", list:true, t:programs("is new, and its maker can't be confirmed.", "are new, and their makers can't be confirmed."), why:MAKER, todo:KNOW_IT},
-  "first-outbound":{area:"programs", lv:"warn", list:true, t:programs("went online for the first time, and its maker can't be confirmed.", "went online for the first time. Their makers can't be confirmed."), why:MAKER, todo:KNOW_IT},
+  "unknown-program":{area:"programs", lv:"warn", list:true, t:programs("is new, and its maker can't be confirmed.", "are new, and their makers can't be confirmed."), why:MAKER, ask:KNOWN_PROGRAM, todo:KNOW_IT},
+  "first-outbound":{area:"programs", lv:"warn", list:true, t:programs("went online for the first time, and its maker can't be confirmed.", "went online for the first time. Their makers can't be confirmed."), why:MAKER, ask:KNOWN_PROGRAM, todo:KNOW_IT},
   "defender-off":{area:"protection", lv:() => defenderFine() ? "warn" : "fail",
     t:() => { if (!defenderOff()) return defenderFine() ? "Defender was switched off for a time. It is on now." : "Part of Defender may be off.";
       const ev = blk(D().protection.defender).realtime_event; return "Defender is off" + since(ev && ev.event === "5001" ? ev.time : null) + "."; },
     why:() => defenderFine() ? "You may have done this yourself. Some harmful programs do it too." : "Until Defender is fully on, harmful files can get in unnoticed.",
-    todo:() => defenderFine() ? ["Did you switch it off yourself? Then there is nothing to do.", "If not: " + low1(FULL_SCAN)]
+    ask:() => defenderFine() ? YOU : "",
+    todo:() => defenderFine() ? [FULL_SCAN]
       : [OPEN_VTP, "Choose Manage settings.", "Switch on Real-time protection, and every other switch there that is off.", "Do you use another antivirus program? Then Defender steps back by itself. Check that the other program is running."]},
-  "defender-exclusion":{area:"protection", lv:"warn", t:"Defender's list of things to skip was changed.", why:"Defender does not check the files and folders on that list.",
+  "defender-exclusion":{area:"protection", lv:"warn", t:"Defender's list of things to skip was changed.", why:"Defender does not check the files and folders on that list.", ask:YOU,
     todo:[OPEN_VTP, "Choose Manage settings, then Add or remove exclusions.", "Remove every entry that you don't know."]},
-  "defender-setting":{area:"protection", lv:"warn", t:"A Defender setting was changed.", why:"You, Windows or a program changed how Defender works.",
-    todo:["Did you change it yourself? Then there is nothing to do.", "If not: " + low1(OPEN_VTP), "Choose Manage settings and check that every switch is on."]},
-  "tamper-blocked":{area:"protection", lv:"warn", t:"Defender stopped an attempt to change it.", why:"Something on this PC tried to change Defender's settings. Defender did not let it.",
+  "defender-setting":{area:"protection", lv:"warn", t:"A Defender setting was changed.", why:"You, Windows or a program changed how Defender works.", ask:YOU,
+    todo:[OPEN_VTP, "Choose Manage settings and check that every switch is on."]},
+  "tamper-blocked":{area:"protection", lv:"warn", t:"Defender blocked or undid a change to its settings.", why:"Something on this PC tried to change how Defender works. Windows stopped it or changed it back. Protection may have been off for a few minutes until then.", ask:YOU,
     todo:[FULL_SCAN, "Did you just install something new? If you don't trust it, remove it in Settings, Apps, Installed apps."]},
-  malware:{area:"protection", list:true, also:"It also found a possible threat.",
+  malware:{area:"protection", list:true, done:true, also:"It also found a possible threat.",
     lv:(g) => g.alerts.some(a => a.defender && (a.defender.action === "failed" || a.defender.action === "none")) ? "fail" : "warn",
     t:(g) => (g.n > 1 ? "Defender found " + fmtN(g.n) + " possible threats" : "Defender found a possible threat") + (g.alerts.some(a => a.defender && a.defender.action === "failed") ? (g.n > 1 ? " and could not deal with all of them" : " and could not deal with it") : "") + ".",
     why:"Check that Defender dealt with it.", todo:[OPEN_VTP, "Choose Protection history and open the newest entry.", "Does it say Removed, Quarantined or Blocked? Then Defender dealt with it.", "If it asks you to act, choose Remove or Quarantine."]},
+  "malware-handled":{area:"protection", lv:"note", fine:true, t:(g) => "Defender dealt with " + (g.n > 1 ? fmtN(g.n) + " threats" : "a threat") + " by itself."},
   "log-cleared":{area:"recording", lv:"warn", t:"A Windows log was cleared.", why:"Windows keeps its own notes about what happens on this PC. Some were erased, or wardbook lost its place in them. Older events may be missing.",
-    todo:["Did you clear a log, or use a cleanup program? Then there is nothing to do.", "If not, someone with administrator rights may have used this PC. Change your Windows password.", FULL_SCAN]},
-  "audit-policy":{area:"recording", lv:"warn", t:"The setting for what Windows writes down was changed.", why:"wardbook reads what Windows writes down. It may see less from now on.", todo:["Did you just change security settings? Then there is nothing to do.", "If not: " + low1(FULL_SCAN)]},
+    ask:"Did you do this, or did you use a cleanup program?", todo:["Someone with administrator rights may have used this PC. Change your Windows password.", FULL_SCAN]},
+  "audit-policy":{area:"recording", lv:"warn", t:"The setting for what Windows writes down was changed.", why:"wardbook reads what Windows writes down. It may see less from now on.", ask:YOU, todo:[FULL_SCAN]},
   "collector-gap":{area:"recording", lv:"warn",
     t:(g) => { const [c] = badParts(g); if (!c) return "Some activity was not recorded.";
       const gap = D().integrity.gaps.find(x => x.source === c.name && x.end == null); return c.word + " are missing" + since(gap && gap.start) + "."; },
     why:(g) => { const c = [...new Set(badParts(g).map(x => low1(x.word)))]; return c.length ? "wardbook can't record " + andList(c) + " right now. What happens in the meantime may never be listed." : "wardbook could not write everything down for a time. What happened then may never be listed."; },
-    todo:(g) => badParts(g).length ? [RESTART, TECH] : ["Was this PC starting, updating or shutting down then? Then there is nothing to do.", "Does it keep happening? Technical details, at the end of this page, shows the exact reason."]},
-  "service-overdue":{area:"recording", lv:"warn", t:"wardbook stopped reporting for a time.", why:"What happened in that time may be missing.", todo:[RESTART, TECH]},
+    ask:(g) => badParts(g).length ? "" : "Was this PC starting, updating or shutting down then?",
+    todo:(g) => badParts(g).length ? [RESTART, TECH] : ["Does it keep happening? Technical details, at the end of this page, shows the exact reason."]},
+  "service-overdue":{area:"recording", lv:"warn", t:"wardbook stopped reporting for a time.", why:"What happened in that time may be missing.", done:true, todo:[RESTART, TECH]},
   "checkpoint-overdue":{area:"recording", lv:"warn", t:() => "Your second computer has not confirmed the record" + since(cpInfo().last) + ".",
     why:"A second computer regularly confirms that nobody changed wardbook's record. The confirmations have stopped.", todo:[SECOND, "Wait half an hour and look here again.", TECH]},
   "receipt-chain":{area:"recording", lv:"warn", t:"The confirmations from your second computer can't be checked.", why:"wardbook can't read them, or they don't fit together.", todo:[SECOND, TECH]},
-  "app-block":{area:"programs", lv:"warn", list:true, t:programs("was blocked by Windows.", "were blocked by Windows."), why:"A Windows rule did not let it run.", todo:["Did you not try to open it yourself? Leave it blocked. " + FULL_SCAN, "If you need the program, get it again from its maker's own website."]},
-  "app-policy":{area:"programs", lv:"warn", t:"Windows loaded an unknown rule about which programs may run.", why:"The rule is not on your list of expected rules.", todo:["Is this a work or school PC, or did you just change such a rule? Then there is nothing to do.", "If not, show Technical details, Alerts, to someone who knows Windows security."]},
-  "firewall-block":{area:"programs", lv:"warn", list:true, t:programs("was kept offline by the firewall.", "were kept offline by the firewall."), why:"The firewall did not let it connect.", todo:["Does everything you use still work, and do you know the program? Then there is nothing to do.", "If you don't know it: " + low1(FULL_SCAN)]},
-  "firewall-change":{area:"protection", lv:"warn", t:"A firewall rule was changed.", why:"The firewall decides which programs may use the network. Installing a program often changes its rules.", todo:["Did you just install or update a program? Then there is nothing to do.", "If not: open Windows Security, choose Firewall & network protection, and check that the firewall is on for every network."]},
-  "defender-rule":{area:"protection", lv:"warn", t:"Defender reacted to something risky that a program did.", why:"Defender has extra rules against tricks that harmful programs use. Sometimes a harmless program sets one off.", todo:[OPEN_VTP, "Choose Protection history to see which program it was.", "If you don't know the program, run a Full scan under Scan options."]},
+  "app-block":{area:"programs", lv:"warn", list:true, t:programs("was blocked by Windows.", "were blocked by Windows."), why:"A Windows rule did not let it run.", ask:KNOWN_PROGRAM, todo:["Leave it blocked. " + FULL_SCAN, "If you need the program, get it again from its maker's own website."]},
+  "app-policy":{area:"programs", lv:"warn", t:"Windows loaded an unknown rule about which programs may run.", why:"The rule is not on your list of expected rules.", ask:"Did you change such a rule, or is this a work or school PC?", todo:["Show Technical details, Alerts, to someone who knows Windows security."]},
+  "firewall-block":{area:"programs", lv:"warn", list:true, t:programs("was kept offline by the firewall.", "were kept offline by the firewall."), why:"The firewall did not let it connect.", ask:KNOWN_PROGRAM, todo:[FULL_SCAN]},
+  "firewall-change":{area:"protection", lv:"warn", t:"A firewall rule was changed.", why:"The firewall decides which programs may use the network. Installing a program often changes its rules.", ask:"Did you do this, or did you install or update a program then?", todo:["Open Windows Security, choose Firewall & network protection, and check that the firewall is on for every network."]},
+  "defender-rule":{area:"protection", lv:"warn", t:"Defender reacted to something risky that a program did.", why:"Defender has extra rules against tricks that harmful programs use. Sometimes a harmless program sets one off.", done:true, todo:[OPEN_VTP, "Choose Protection history to see which program it was.", "If you don't know the program, run a Full scan under Scan options."]},
   "protection-stale":{area:"protection", lv:"warn", t:"Defender or Windows has not been updated for a while.", why:"Without updates, Defender does not know the newest threats.", todo:["Open Settings, Windows Update, and choose Check for updates.", "Open Windows Security, choose Virus & threat protection, then Protection updates, then Check for updates."]},
-  "alert-limit":{area:"recording", lv:"warn", t:"There were more warnings than wardbook can list.", why:"Some warnings are only counted, not listed one by one.", todo:["Go through the other warnings first.", "Technical details, Alerts, shows the totals."]},
+  "alert-limit":{area:"recording", lv:"warn", t:"There were more warnings than wardbook can list.", why:"Some warnings are only counted, not listed one by one.", done:true, todo:["Go through the other warnings first.", "Technical details, Alerts, shows the totals."]},
 
   stale:{area:"recording", lv:"unk", t:"wardbook has stopped reporting.", why:"What this page shows is the last thing it knew.", todo:[RESTART, TECH]},
   "service-stopped":{area:"recording", lv:"fail", t:"wardbook's recording is switched off.", why:"Windows says that the part of wardbook that records is not running.", todo:[RESTART, "Still off? Install wardbook again."]},
@@ -2404,8 +2422,8 @@ const SAY = {
   "controls-old":{area:"protection", lv:"unk", t:"wardbook has not checked your extra Windows protections for more than a day.", why:"They were set when it last looked. They may have changed since.", todo:[RESTART, TECH]},
   disk:{area:"protection", lv:"warn",
     t:(g) => { const v = g.facts.map(f => f.ref), m = andList(v.map(x => x.mount)); return v.every(x => x.protection === "suspended") ? "Encryption is paused on " + m + "." : v.length > 1 ? "Disks " + m + " are not fully encrypted." : "Disk " + m + " is not encrypted."; },
-    why:"If this PC is lost or stolen, someone could read the files on it.", todo:["Open Settings, Privacy & security, Device encryption, and switch it on.", "Not there? Type BitLocker in the Start menu and open Manage BitLocker. Some PCs offer neither.", "Keep the recovery key somewhere other than this PC."]},
-  "disk-unknown":{area:"protection", lv:"unk", t:(g) => "wardbook can't tell if " + andList(g.facts.map(f => f.ref.mount)) + " is encrypted.", why:"Windows did not say.", todo:["Open Settings, Privacy & security, Device encryption, and look there."]},
+    why:"If this PC is lost or stolen, someone could read the files on it.", ask:"Did you choose this?", todo:["Open Settings, Privacy & security, Device encryption, and switch it on.", "Not there? Type BitLocker in the Start menu and open Manage BitLocker. Some PCs offer neither.", "Keep the recovery key somewhere other than this PC."]},
+  "disk-unknown":{area:"protection", lv:"unk", done:true, t:(g) => "wardbook can't tell if " + andList(g.facts.map(f => f.ref.mount)) + (g.facts.length > 1 ? " are" : " is") + " encrypted.", why:"Windows did not say.", todo:["Open Settings, Privacy & security, Device encryption, and look there."]},
   "job-backup":{...job("backups"), why:"Your newest files may not be in any backup.", todo:["Check that the place your backup goes to is connected and has free space.", "Look here again after the next backup.", TECH]},
   "job-other":job("backups"), "job-malware":job("protection"), "job-advisories":job("programs"), "job-inventory":job("programs"), "job-integrity":job("recording")
 };
@@ -2422,6 +2440,36 @@ function seenOf(a){
   const m = /(?:^|\. )(?:Critical|High|Medium|Info)\. ([^]*)$/.exec(a.meaning.s.slice(0, all[0].index));
   return {n:+all[0][1], last:all[0][2], exact:true, subject: m ? new Txt(m[1]) : null};
 }
+/* "I know this": the answer for a group holds what was there when it was given, so anything new brings the warning back.
+   {t: time of the report, n: open alerts, more: how many of them were not listed, ids: {alert or fact: its state then}}. Only this page keeps it; the record and Windows do not change. */
+const KNOWN_KEY = "wardbook.known", known = {m:{}, note:""};
+function readKnown(){
+  let v = null, m = null;
+  try { v = localStorage.getItem(KNOWN_KEY); } catch (e){ known.note = "Saved answers can't be read here. An answer lasts until you close this page."; return; }
+  try { m = JSON.parse(v); } catch (e){ known.note = "The saved answers were damaged, so everything is asked again."; }
+  known.m = Object.fromEntries(Object.entries(m || {}).filter(([k, x]) => own(SAY, k) && x && typeof x.t === "string" && realTime(x.t) && Number.isInteger(x.n) && Number.isInteger(x.more) && x.ids && typeof x.ids === "object"));
+}
+// g: the group that is known from now on; null: ask about it again.
+function setKnown(id, g){
+  if (!known.note) readKnown();   // another window may have saved an answer
+  if (g) known.m[id] = {t:snapISO(), n:g.n, more:g.extra, ids:{...(own(known.m, id) ? known.m[id].ids : {}), ...stateOf(g)}}; else delete known.m[id];
+  try { localStorage.setItem(KNOWN_KEY, JSON.stringify(known.m)); known.note = ""; }
+  catch (e){ known.note = "Your answer could not be saved. It lasts until you close this page."; }
+}
+const alertState = (a, y) => [a.severity, a.defender ? a.defender.action : "", y.exact ? y.n + " " + y.last : a.meaning.s].join("|");
+const factId = (f) => { const r = f.ref || {}; return own(r, "seq") ? "gap|" + r.seq : own(r, "mount") ? ["disk", isT(r.mount) ? r.mount.s : r.mount, r.protection].join("|") : "fact|" + f.key; };
+const stateOf = (g) => Object.fromEntries([...g.alerts.map(a => [a.id, alertState(a, seenOf(a))]), ...g.facts.map(f => [factId(f), ""])]);
+// Defender changes settings of its own many times a day ("other": none of the protections wardbook knows). One that is known stays known.
+const routine = (a, y) => a.rule === "defender-setting" && a.severity === "medium" && !!y.subject && y.subject.s.startsWith("Defender setting other|");
+function isKnown(g){
+  if (!own(known.m, g.id)) return false;
+  const {t, n, more, ids} = known.m[g.id];
+  // An alert without a state was open but not listed at that time, or it is new: then its last event is later.
+  return g.n <= n && g.facts.every(f => own(ids, factId(f))) && g.alerts.every(a => { const y = seenOf(a); return own(ids, a.id) ? ids[a.id] === alertState(a, y) || routine(a, y) : more > 0 && y.exact && y.last <= t; });
+}
+// Defender finished with it: no file failed, and every file has an outcome. The alert's own action is only the newest one.
+const HANDLED = ["quarantined", "removed", "cleaned", "blocked"];
+const handled = (a) => { const x = a.defender; return ruleKey(a.rule) === "malware" && !!x && HANDLED.includes(x.action) && !x.failed_files && !x.failed_untracked && !x.files_untracked && !x.files_not_shown && x.files.every(f => HANDLED.includes(f.action)); };
 /* The four areas. Every fact and every alert ends up in exactly one group, and every group in exactly one area. */
 function simple(){
   const list = facts(), alerts = allAlerts(), groups = new Map(), stale = isStale(), al = blk(D().alerts);
@@ -2431,7 +2479,7 @@ function simple(){
     return groups.get(id);
   };
   list.forEach(f => { if (f.key !== "alert") group(f.key, f).facts.push(f); });   // an "alert" fact is one of the alerts below
-  alerts.forEach(a => group(a.panel ? a.key : ruleKey(a.rule), a).alerts.push(a));
+  alerts.forEach(a => group(a.panel ? a.key : handled(a) ? "malware-handled" : ruleKey(a.rule), a).alerts.push(a));
   // The service lists at most 32 open alerts; how many each rule really has is in its "Open alerts: N." note.
   if (al) al.rules.forEach(r => {
     const m = isT(r.note) && /^Open alerts: (\d{1,9})\./.exec(r.note.s), more = m ? +m[1] - al.open.filter(a => a.rule === r.id).length : 0;
@@ -2451,18 +2499,20 @@ function simple(){
     g.title = [].concat(s ? run(s.t) : x.title || x.t);
     g.why = s ? run(s.why) : x.meaning || x.detail;
     g.todo = s ? run(s.todo) : ["This page has no advice for this kind of warning.", "Technical details, at the end of this page, shows everything that is known about it."];
+    g.ask = s && run(s.ask) || ""; g.done = !!s && !!s.done;
+    if (g.lv !== "note" && (g.ask || g.done) && isKnown(g)) g.lv = "known";
     g.rank = Math.min(...g.facts.map(f => f.rank), ...own1.map(a => a.severity === "high" ? 2 : a.severity === "medium" ? 4 : 6), 9);
     g.last = last;
     return g;
   }).sort((a, b) => ORDER[a.lv] - ORDER[b.lv] || a.rank - b.rank || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0));
   const areas = AREAS.map(A => {
-    const mine = all.filter(g => g.area === A.id), look = mine.filter(g => g.lv !== "note"), parts = partsOf(A.id, mine), unk = parts.find(p => p.lv === "unk"), disk = parts.find(p => p.disk);
+    const mine = all.filter(g => g.area === A.id), look = mine.filter(g => g.lv !== "note" && g.lv !== "known"), parts = partsOf(A.id, mine), unk = parts.find(p => p.lv === "unk"), disk = parts.find(p => p.disk);
     const lv = stale ? "unk" : look.length ? look[0].lv : unk ? "unk" : parts[0] ? parts[0].lv : "unk";
     const top = look.filter(g => g.id !== "stale"), also = top.length === 2 && top[1].say && top[1].say.also;
     const said = top.length ? [...top[0].title, also ? " " + also : top.length > 1 ? " " + (top.length - 1) + " more to look at." : ""] : null;
     const text = stale ? (said ? ["As of " + dayAt(snapISO()) + ": ", ...said] : ["Nothing newer than " + dayAt(snapISO()) + " is known."])
       : said || [unk ? unk.t : !parts[0] ? "Nothing is known about this." : parts[0].lv === "ok" && disk ? "Defender is on and " + low1(disk.t) : parts[0].t];
-    return {...A, lv, text, look, notes: mine.filter(g => g.lv === "note"), parts, facts: cardFacts(A.id, mine)};
+    return {...A, lv, text, look, notes: mine.filter(g => g.lv === "note"), known: mine.filter(g => g.lv === "known"), parts, facts: cardFacts(A.id, mine)};
   });
   return {facts:list, alerts, areas, stale};
 }
@@ -2474,7 +2524,7 @@ const blind = (...names) => unhealthy().some(c => names.includes(c.name));
 // Windows writes connections down only when told to; with none at all in 24 hours, "no new program online" would claim too much.
 const noNet = () => { const a = blk(D().activity); return !!a && a.counts.outbound === 0; };
 function partsOf(id, mine){
-  const d = D(), out = [], say = (lv, t, x) => out.push({lv, t, ...x}), has = (...k) => mine.some(g => k.includes(g.id) && g.lv !== "note"), al = d.alerts;
+  const d = D(), out = [], say = (lv, t, x) => out.push({lv, t, ...x}), has = (...k) => mine.some(g => k.includes(g.id) && g.lv !== "note" && g.lv !== "known"), any = (...k) => mine.some(g => k.includes(g.id)), al = d.alerts;
   if (id === "protection"){
     const df = d.protection.defender, ne = notEnforced(df), bl = d.protection.bitlocker;
     if (df.status === "not_collected") say("nc", "wardbook is not set up to check Defender.");
@@ -2485,12 +2535,12 @@ function partsOf(id, mine){
     else if (bl.status === "unknown") say("unk", "wardbook can't tell if your disk is encrypted.");
     else if (bl.status === "collected"){
       if (!bl.volumes.length) say("unk", "wardbook found no disk to check for encryption.");
-      else if (!has("disk", "disk-unknown")) say("ok", bl.volumes.length > 1 ? "Your disks " + andList(bl.volumes.map(v => v.mount)) + " are encrypted." : "Your disk is encrypted.", {disk:true});
+      else if (!any("disk", "disk-unknown")) say("ok", bl.volumes.length > 1 ? "Your disks " + andList(bl.volumes.map(v => v.mount)) + " are encrypted." : "Your disk is encrypted.", {disk:true});
     }
     if (al.status === "unknown") say("unk", "wardbook can't tell if Defender found a threat.");
     else if (al.status !== "collected") say("nc", "wardbook is not set up to warn you about threats.");
     else if (blind("defender") && !has("malware")) say("unk", "wardbook can't read Defender's reports right now.");
-    else if (ruleWorks("malware") && !has("malware")) say("ok", "No warning about a threat is open.");
+    else if (ruleWorks("malware") && !any("malware", "malware-handled")) say("ok", "No warning about a threat is open.");
   } else if (id === "programs"){
     if (al.status === "unknown") say("unk", "wardbook can't tell if there are new programs.");
     else if (al.status !== "collected") say("nc", "wardbook is not set up to look for new programs.");
@@ -2532,7 +2582,7 @@ function cardFacts(id, mine){
       ["Last scan", ...(!c ? not(df) : scan ? [brief(scan), ""] : ["None known", ""])]];
   }
   if (id === "programs"){
-    const open = (key, ...from) => { const n = mine.filter(g => g.id === key).reduce((sum, g) => sum + g.n, 0); return n ? [fmtN(n), "warn"] : d.alerts.status === "not_collected" ? ["Not set up", "nc"] : !ruleWorks(key) || blind(...from) ? CANT : key === "first-outbound" && noNet() ? ["Not recorded", "nc"] : ["0", ""]; };
+    const open = (key, ...from) => { const n = mine.filter(g => g.id === key && g.lv !== "known").reduce((sum, g) => sum + g.n, 0); return n ? [fmtN(n), "warn"] : d.alerts.status === "not_collected" ? ["Not set up", "nc"] : !ruleWorks(key) || blind(...from) ? CANT : key === "first-outbound" && noNet() ? ["Not recorded", "nc"] : ["0", ""]; };
     const on = [d.programs.app_control, d.programs.outbound].filter(b => b.status === "collected");
     return [["New, to check", ...open("unknown-program", "sysmon", "codeintegrity")], ["New online, to check", ...open("first-outbound", "security")],
       ["Blocked in 24 hours", ...(!on.length ? not(d.programs.app_control) : on.some(b => b.blocked_24h == null) ? CANT : count(on.reduce((n, b) => n + b.blocked_24h, 0)))]];
@@ -2633,8 +2683,13 @@ const kidsEl = (ks) => [].concat(ks).map(k => isT(k) ? nameEl(k) : k);
 const navBtn = (id, to, label) => h("button", {type:"button", class:"link", id, "data-nav":to}, label);
 const lvIcon = (lv) => h("span", {class:"c-" + lv}, ic(LVICON[lv]));
 const lvWord = (lv) => h("span", {class:"st c-" + lv}, WORD[lv]);
-const stepsEl = (todo) => todo.length ? [h("p", {class:"todo"}, "What to do"), h("ol", {class:"steps"}, todo.map(x => h("li", null, x)))] : null;
+const stepsEl = (todo) => todo.length ? [h("p", {class:"todo"}, "What to do"), h("ol", {class:"steps"}, todo.map(stepLi))] : null;
 const moreBtn = (key, n) => h("button", {type:"button", class:"link", id:"more-" + key, "data-more":key}, "Show all (" + fmtN(n) + ")");
+const asks = (g) => !!g.ask && !opened.has("help-" + g.id);
+// What a warning offers: the question, or the steps. The title with the id `by` says which warning the buttons are for.
+const actEl = (g, by) => [asks(g) ? null : stepsEl(g.todo), g.ask || g.done ? h("div", {class:"acts"},
+  h("button", {type:"button", class:"btn1", "data-yes":g.id, "aria-describedby":by}, asks(g) ? "Yes, I know this" : "Done"),
+  asks(g) ? h("button", {type:"button", class:"open", "data-help":g.id, "aria-describedby":by}, "No, help me") : null) : null];
 const troubleOf = () => { const s = PLAIN[ok() ? "stale" : st.phase]; return {head:s.head, lead: ok() ? "The last report is from " + dayAt(snapISO()) + ". This page can't tell what happened after that." : s.lead, steps:stepsEl(s.todo)}; };
 const SHOWN_EVENTS = 6;
 function dayEl(){
@@ -2657,7 +2712,9 @@ function numsEl(){
 }
 function firstEl(m){
   const a = firstArea(m), g = a && a.look.find(x => x.id !== "stale"), unk = m.areas.find(x => x.lv === "unk");
-  if (g) return h("div", {class:"box"}, h("h2", null, "Do this first"), h("p", null, g.why), h("ol", {class:"steps"}, g.todo.map(x => h("li", null, x))), h("button", {type:"button", class:"btn1", id:"to-first", "data-nav":"area/" + a.id}, "Open " + a.name));
+  const go = g && navBtn("to-first", "area/" + a.id, "Open " + a.name), names = g && g.say && g.say.list && g.n > 1;   // names: they are on the area's page
+  if (g && !names && (g.ask || g.done)) return h("div", {class:"box", id:"w-" + g.id, tabindex:"-1"}, h("h2", null, "Do this first"), h("p", null, asks(g) ? (g.when ? g.when + ". " : "") + g.ask : g.why), actEl(g, "first-t"), h("p", {class:"links"}, go));
+  if (g) return h("div", {class:"box"}, h("h2", null, "Do this first"), h("p", null, g.why), g.ask ? h("p", null, g.ask) : h("ol", {class:"steps"}, g.todo.map(stepLi)), h("button", {type:"button", class:"btn1", id:"to-first", "data-nav":"area/" + a.id}, "Open " + a.name));
   if (unk) return h("div", {class:"box"}, h("h2", null, "Do this first"), h("p", null, "wardbook can't tell everything about " + unk.name + ". Open it to see what is missing."), h("button", {type:"button", class:"btn1", id:"to-first", "data-nav":"area/" + unk.id}, "Open " + unk.name));
   return h("div", {class:"box"}, h("h2", null, "Nothing to do"), h("p", null, "wardbook found nothing that needs you."));
 }
@@ -2673,7 +2730,7 @@ function viewStart(){
   // A problem is the headline itself; how many areas need a look is the line below it.
   return h("div", null, h("div", {class:"hd"}, h("p", {class:"name"}, ic("a-protection"), "wardbook"), m ? h("p", {class:"soft live"}, "Last report ", h("span", {"data-ago":""}, ago(snapAge())), " ago") : null,
       h("p", {class:"links"}, navBtn("to-tech", "overview", "Technical details"), navBtn("to-settings", "settings", "Settings"))),
-    h("h1", {tabindex:"-1"}, a1 ? kidsEl(a1.look[0].title) : x ? x.head : p.head), h("p", {class:"soft"}, a1 ? [x.head + ". ", x.sub] : x ? x.sub : p.lead), p ? p.steps : null,
+    h("h1", {tabindex:"-1", id:"first-t"}, a1 ? kidsEl(a1.look[0].title) : x ? x.head : p.head), h("p", {class:"soft"}, a1 ? [x.head + ". ", x.sub] : x ? x.sub : p.lead), p ? p.steps : null,
     h("div", {class:"areas"}, areas.map(a => h("button", {type:"button", class:"ar c-" + a.lv, id:"ar-" + a.id, "data-nav":"area/" + a.id}, h("span", {class:"top1"}, lvIcon(a.lv), h("b", null, a.name), lvWord(a.lv)), h("span", {class:"tx"}, kidsEl(a.text)),
       a.facts ? h("span", {class:"fa"}, a.facts.map(([k, v, lv]) => h("span", null, h("span", null, k), " ", h("i", {class: lv && !m.stale ? "c-" + lv : null}, v)))) : null))),
     m ? [h("div", {class:"mid"}, dayEl(), numsEl()), h("div", {class:"low"}, p ? null : firstEl(m), feedEl1())] : null,
@@ -2681,25 +2738,32 @@ function viewStart(){
 }
 function itemEl(g){
   const rows = g.say && g.say.list && g.n > 1 ? g.names.map((n, i) => ({n, last:g.lasts[i]})).sort((a, b) => a.last < b.last ? 1 : a.last > b.last ? -1 : 0) : [], all = opened.has(g.id) || rows.length <= NAMES_SHOWN;
-  return h("article", {class:"it", tabindex:"-1"}, lvIcon(g.lv), h("div", null, h("h3", null, kidsEl(g.title)),
-    h("p", {class:"soft"}, WORD[g.lv] + ". " + (g.when ? g.when + "." : "")), g.why ? h("p", null, g.why) : null,
+  const key = g.say ? g.id : null;   // an unknown rule's id is made of its text, which is no name for an element
+  return h("article", {class:"it", tabindex:"-1", id: key && "w-" + key}, lvIcon(g.lv), h("div", null, h("h3", {id: key && "h-" + key}, kidsEl(g.title)),
+    h("p", {class:"soft"}, (asks(g) ? "" : WORD[g.lv] + ". ") + (g.when ? g.when + ". " : "") + (asks(g) ? g.ask : "")), g.why && !asks(g) ? h("p", null, g.why) : null,
     g.id === "malware" && g.n === 1 && g.names[0] ? h("p", null, "Defender calls it ", nameEl(g.names[0]), ".") : null,
     rows.length ? h("ul", null, (all ? rows : rows.slice(0, NAMES_SHOWN)).map(r => h("li", {tabindex:"-1"}, r.n ? nameEl(r.n) : "Name not known", h("span", {class:"soft"}, r.last ? ", " + dayAt(r.last) : ""))),
       all && g.extra ? h("li", {class:"soft"}, fmtN(g.extra) + " more that this page can only count") : null) : null,
-    all ? null : moreBtn(g.id, g.n), stepsEl(g.todo)));
+    all ? null : moreBtn(g.id, g.n), actEl(g, "h-" + key)));
 }
 function viewArea(){
   const A = AREAS.find(a => a.id === areaId), m = ok() ? simple() : null, a = m && m.areas.find(x => x.id === areaId), p = !m || m.stale ? troubleOf() : null;
-  const lv = a ? a.lv : "unk", key = "area-" + A.id, look = a ? a.look.filter(g => g.id !== "stale") : [], shown = opened.has(key) ? look : look.slice(0, SHOWN), alerts = !!a && [...look, ...a.notes].some(g => g.n);
+  const lv = a ? a.lv : "unk", key = "area-" + A.id, look = a ? a.look.filter(g => g.id !== "stale") : [], shown = opened.has(key) ? look : look.slice(0, SHOWN), alerts = !!a && [...look, ...a.notes, ...a.known].some(g => g.n);
   const parts = (...l) => a ? a.parts.filter(x => l.includes(x.lv)) : [], row = (l, t) => h("li", null, lvIcon(l), h("span", null, kidsEl(t)));
   const block = (title, rows) => rows.length ? [h("h2", null, title), h("ul", {class:"fine"}, rows)] : null;
+  const kn = a ? a.known : [], showKn = opened.has("known-" + A.id), line = (g) => [...g.title, g.when ? " " + g.when + "." : ""], mild = (fine) => a ? a.notes.filter(g => !!(g.say && g.say.fine) === fine) : [];
   return h("div", null, navBtn("back", "start", "Back"), h("h1", {tabindex:"-1"}, A.name), h("p", {class:"stat2"}, lvIcon(lv), lvWord(lv)),
     p ? [h("h2", null, p.head), h("p", null, p.lead), p.steps] : null,
     look.length ? [h("h2", null, p ? "Last known, " + dayAt(snapISO()) : "What needs a look"), shown.map(itemEl), look.length > shown.length ? moreBtn(key, look.length) : null,
-      look.some(g => g.n) ? h("p", {class:"quiet"}, "A warning can stay here after you have dealt with it. It goes away when it is closed with a wardbook command, not on this page.") : null] : null,
+      look.some(g => g.ask || g.done) ? h("p", {class:"quiet"}, "Your answers are saved only in this page. If it happens again, the warning comes back.") : null,
+      look.some(g => g.n && !g.ask && !g.done) ? h("p", {class:"quiet"}, "A warning without a Yes or Done button goes away when it is fixed, or when it is closed with a wardbook command.") : null] : null,
+    known.note ? h("p", {class:"quiet"}, known.note) : null,
     block("What wardbook can't tell", parts("unk").map(x => row("unk", x.t))),
-    block(p ? "Fine in the last report" : "What is fine", parts("ok").map(x => row(p ? "unk" : "ok", x.t))),
-    block("Good to know", [...parts("nc", "note").map(x => row(x.lv === "nc" ? "nc" : "info", x.t)), ...(a ? a.notes : []).map(g => row("info", [...g.title, g.when ? " " + g.when + "." : ""]))]),
+    block(p ? "Fine in the last report" : "What is fine", [...parts("ok").map(x => row(p ? "unk" : "ok", x.t)), ...mild(true).map(g => row(p ? "unk" : "ok", line(g))),
+      ...(kn.length ? [h("li", null, lvIcon(p ? "unk" : "ok"), h("span", null, "You know about " + kn.length + (kn.length === 1 ? " thing. " : " things. "),
+        showKn ? null : h("button", {type:"button", class:"link", id:"more-known", "data-more":"known-" + A.id}, kn.length === 1 ? "Show it" : "Show them")))] : [])]),
+    block("What you know about", showKn ? kn.map(g => h("li", {tabindex:"-1"}, lvIcon("info"), h("span", null, h("span", {id:"h-" + g.id}, kidsEl(line(g))), " ", h("button", {type:"button", class:"link", "data-undo":g.id, "aria-describedby":"h-" + g.id}, "Ask me again")))) : []),
+    block("Good to know", [...parts("nc", "note").map(x => row(x.lv === "nc" ? "nc" : "info", x.t)), ...mild(false).map(g => row("info", line(g)))]),
     h("p", {class:"links"}, navBtn("to-tech", A.tab, "Technical details: " + TABS.find(t => t.id === A.tab).label), alerts ? navBtn("to-alerts", "alerts", "Technical details: Alerts") : null),
     h("p", {class:"quiet"}, "This page only shows you things. It changes nothing on your PC."));
 }
@@ -2738,9 +2802,17 @@ function route(){
 }
 window.addEventListener("hashchange", () => { if (route() === here()) return; if (booting) closeBoot(); select(route(), true); });
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-nav],[data-more],[data-font]"); if (!b) return;
-  if (b.dataset.nav) location.hash = b.dataset.nav;
+  const b = e.target.closest("[data-nav],[data-more],[data-font],[data-open],[data-yes],[data-help],[data-undo]"); if (!b) return;
+  if (b.dataset.open) location.href = OPENS[Number(b.dataset.open)][2];
+  else if (b.dataset.nav) location.hash = b.dataset.nav;
   else if (b.dataset.font) pickFont(b.dataset.font);
+  else if (b.dataset.help){ opened.add("help-" + b.dataset.help); render(current); $("#w-" + b.dataset.help).focus(); }
+  else if (b.dataset.undo){ setKnown(b.dataset.undo, null); render(current); ($("#w-" + b.dataset.undo) || $("#p-area h1")).focus(); announce(known.note || "The warning is back."); }
+  else if (b.dataset.yes){   // the card goes away: the focus moves to the one that takes its place, or to the heading
+    const id = b.dataset.yes, i = $$("#p-area article").findIndex(x => x.id === "w-" + id);
+    setKnown(id, simple().areas.flatMap(a => a.look).find(g => g.id === id)); opened.delete("help-" + id); render(current);
+    ($$("#p-area article")[i] || $("#p-" + current + " h1")).focus(); announce(known.note || "Put away. The page of its area still lists it, under What is fine.");
+  }
   else {   // the button goes away: the focus moves to the first entry it brought
     const rows = () => $$("#p-area li,#p-area article"), i = rows().filter(x => x.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING).length;
     opened.add(b.dataset.more); render(current); rows()[i].focus();
@@ -3062,6 +3134,7 @@ let noBoot = false;
 }
 setRM(mq.matches || document.body.classList.contains("rm"));
 loadFont();
+readKnown();
 if (DEMO){
   document.body.classList.add("demo"); $("#sample").hidden = false; $("#scn").hidden = false; renderScenarios();
   $("#footnote").textContent = "SAMPLE DATA. Demo mode was chosen in the URL (?demo=" + DEMO + "). Every value on this page is invented and driven by a simulated clock; nothing is read from this PC. Times are UTC. The panel is view-only.";

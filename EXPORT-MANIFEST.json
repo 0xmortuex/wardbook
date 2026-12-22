@@ -1,5 +1,5 @@
 {
-  "commit_time_utc": "2026-12-20T08:13:49Z",
+  "commit_time_utc": "2026-12-22T15:44:39Z",
   "files": [
     {
       "bytes": 88,
@@ -187,9 +187,9 @@
       "sha256": "565d7850a4b873e36fe92503ad8fbfb8aab201b4b408e092c7ae1d15da4e42c5"
     },
     {
-      "bytes": 389274,
+      "bytes": 397551,
       "path": "panel/app/panel.html",
-      "sha256": "b08bd6d65b781ee717f9d918c1d8f17e7740a8b10ef3c0aefd4af1e55f1559f4"
+      "sha256": "4e5a894fc91b05012d0130f26aaee65911a0b0c0643da0087dd49aa0197828f4"
     },
     {
       "bytes": 37029,
@@ -237,9 +237,9 @@
       "sha256": "ca5e59db602368d95fa8a3a14acdec2bae8c80edc89da2eb77efb80d894af311"
     },
     {
-      "bytes": 173425,
+      "bytes": 175038,
       "path": "tests/test_alerts.py",
-      "sha256": "b33fd09206663d9485e09b2fb7e6042a6436069a32b26dcfc81b74c4e05bfa79"
+      "sha256": "e0676185324f3be3a360e15779fd91d3dd33f4ee29181bfc93571b0368a23407"
     },
     {
       "bytes": 74589,
@@ -342,9 +342,9 @@
       "sha256": "408765c6e9c53c4c4cf9612ed04c8fcfce07efd682d5c9c3057b1617354fc765"
     },
     {
-      "bytes": 25837,
+      "bytes": 33930,
       "path": "tests/test_panel_simple.py",
-      "sha256": "2668368b7877b911e10172d01abe3134ee1635f568c44729dd2951c42427f403"
+      "sha256": "8ce8de6a6f786477b205ac60b9e182c2f345f67447b3ce969c69866baaeb3ea0"
     },
     {
       "bytes": 56805,
@@ -422,9 +422,9 @@
       "sha256": "497203ee53a16244863ee586faff7da16d082bd2b98323cdd04ffda5c8177e5b"
     },
     {
-      "bytes": 157883,
+      "bytes": 158306,
       "path": "wardbook/alerts.py",
-      "sha256": "9cbf936b709e241069a3c507e96515d37bb202b4521b6b384852e2c5002fc83d"
+      "sha256": "be3bdf4f350b171118957a641dda1f4847cb99a62c3cdfb15d691e38ad7012ad"
     },
     {
       "bytes": 4023,
@@ -583,5 +583,5 @@
     }
   ],
   "modified_since_commit": [],
-  "source_commit": "b43f5530aa60fe8770759e838739344f21f5d6ff"
+  "source_commit": "0d73054472aeb682677dcf99eefea7ac19d9b655"
 }

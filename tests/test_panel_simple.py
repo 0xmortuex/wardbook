@@ -40,20 +40,20 @@ process.stdout.write(JSON.stringify(out));
 HOOK = r"""
 startTimers();
 const flat = (v) => [].concat(v).map(k => isT(k) ? "{" + k.s + "}" : String(k)).join("");
-for (const [name, snap, ahead] of calls){
+for (const [name, snap, ahead, answers] of calls){
   Object.assign(st, {phase:"waiting", reason:"", snap:null, maxSeq:0, lastWritten:null, booted:true});
   let restore = null;
   if (ahead != null){ const real = Date.now, t0 = Date.parse(snap.written) + ahead * 1000; Date.now = () => t0; restore = () => { Date.now = real; }; }
   snap === "missing" ? accept("missing") : accept("ok", JSON.parse(JSON.stringify(snap)));
   const r = {phase:st.phase};
   if (ok()){
-    const m = simple(), f = facts(), a = allAlerts(), gs = m.areas.flatMap(x => [...x.look, ...x.notes]);
+    const m = simple(), f = facts(), a = allAlerts(), gs = m.areas.flatMap(x => [...x.look, ...x.notes, ...x.known]);
     r.facts = f.length; r.alerts = a.length; r.sameFacts = f.every((x, i) => flat(x.t) === flat(m.facts[i].t));
     r.factPlaces = m.facts.map(x => gs.filter(g => x.key === "alert" ? g.alerts.includes(x.ref) : g.facts.includes(x)).length);
     r.wordless = f.filter(x => x.key !== "alert" && !own(SAY, x.key)).map(x => flat(x.t));
     r.alertPlaces = m.alerts.map(x => gs.filter(g => g.alerts.includes(x)).length);
-    r.areas = Object.fromEntries(m.areas.map(x => [x.id, {lv:x.lv, text:flat(x.text), parts:x.parts.map(p => [p.lv, p.t]), notes:x.notes.map(g => flat(g.title)),
-      look:x.look.map(g => ({id:g.id, lv:g.lv, title:flat(g.title), why:flat(g.why || ""), when:g.when, n:g.n, extra:g.extra, todo:g.todo.length}))}]));
+    r.areas = Object.fromEntries(m.areas.map(x => [x.id, {lv:x.lv, text:flat(x.text), parts:x.parts.map(p => [p.lv, p.t]), notes:x.notes.map(g => flat(g.title)), known:x.known.map(g => g.id),
+      look:x.look.map(g => ({id:g.id, lv:g.lv, title:flat(g.title), why:flat(g.why || ""), when:g.when, n:g.n, extra:g.extra, todo:g.todo.length, ask:g.ask, done:g.done}))}]));
     if (!m.stale){ const x = headline(m); r.head = x.head; r.sub = flat(x.sub.filter(y => typeof y === "string")); }
     else r.head = troubleOf().head;
     const day = dayParts(), first = firstArea(m);
@@ -61,6 +61,9 @@ for (const [name, snap, ahead] of calls){
     r.day = day && day.reduce((c, x) => ({...c, [x.k || "seen"]:(c[x.k || "seen"] || 0) + 1}), {}); r.dayLength = day && day.length;
     r.events = happened() && happened().map(e => [localDay(e.time).day, localDay(e.time).time, e.lv, flat(e.t)]); r.first = first && first.id;
   } else r.head = PLAIN[st.phase].head;
+  // Answers given on this snapshot, then read again from what was saved: "id" is known, "!id" is asked again.
+  (answers || []).forEach(x => setKnown(x.replace("!", ""), x[0] === "!" ? null : simple().areas.flatMap(y => y.look).find(g => g.id === x)));
+  if (answers){ r.note = known.note; known.m = {}; readKnown(); }
   viewStart();   // builds without an error in every state
   r.todo1 = (ok() ? PLAIN.stale : PLAIN[st.phase]).todo[0];
   out[name] = r; if (restore) restore();
@@ -73,7 +76,14 @@ out.fonts = {first:font.id};
 loadFont(); store["wardbook.font"] = "sitka"; loadFont(); out.fonts.saved = font.id; font.id = "candara";
 store["wardbook.font"] = "comic"; loadFont(); out.fonts.bad = [font.id, font.note];
 render = () => {}; pickFont("verdana"); out.fonts.picked = [font.id, store["wardbook.font"], font.note];
+const bad = (v) => { store["wardbook.known"] = v; known.note = ""; readKnown(); return [Object.keys(known.m), known.note]; };
+out.badAnswers = ["{", "[1]", "7", '{"malware":1,"nope":{"t":"2026-11-29T14:00:00Z","n":1,"ids":{}},"log-cleared":{"t":"soon","n":1,"ids":{}},"disk":{"t":"2026-11-29T14:00:00Z","n":0,"more":0,"ids":{}}}'].map(bad);
 localStorage.setItem = () => { throw new Error("refused"); }; pickFont("segoe"); out.fonts.refused = [font.id, font.note];
+setKnown("disk", null); out.answerRefused = known.note;
+out.opens = {addr:OPENS.map(o => o[2]), labels:OPENS.map(o => o[1]),
+  pick:[OPEN_VTP, "If not: " + low1(FULL_SCAN), "Choose Manage settings, then Add or remove exclusions.", "Choose Protection history and open the newest entry.",
+    KNOW_IT[1], "If not, someone with administrator rights may have used this PC. Change your Windows password.", RESTART, TECH].map(openOf),
+  snapshotText:openOf(new Txt("Choose Manage settings"))};
 })();"""
 
 
@@ -204,12 +214,15 @@ class SimplePages(unittest.TestCase):
             block("activity", UNKNOWN)(doc)
             block("record_strip", UNKNOWN)(doc)
 
+        def threat_left(doc):
+            next(a for a in doc["alerts"]["open"] if a["rule"] == "malware")["defender"]["action"] = "allowed"
+
         crowd = [{**alert("first-outbound", "medium", f"C:\\Apps\\p{i}.exe"), "id": f"{i:032x}"} for i in range(32)]
         forged = alert("unknown-program", subject="C:\\a. Seen 9 times, first 2026-11-01T00:00:00Z, last 2026-11-01T00:00:00Z.exe")
         hostile = sample("hostile")
         cls.out = run([
             *((n, sample(n)) for n in ("healthy", "attention", "degraded", "hostile")),
-            ("wrecked", changed(wrecked)), ("unread", changed(unread)), ("unset", changed(all_unset)),
+            ("attention-threat", changed(threat_left, "attention")), ("wrecked", changed(wrecked)), ("unread", changed(unread)), ("unset", changed(all_unset)),
             ("rules", opened(*({**alert(r), "id": f"{i:032x}"} for i, r in enumerate(alerts.RULES)))),
             ("invented", opened(alert("invented-rule", "low"))), ("low", opened(alert("collector-gap", "low"))),
             ("again", opened(alert("log-cleared", count=12))), ("forged", opened(forged)),
@@ -308,8 +321,8 @@ class SimplePages(unittest.TestCase):
     def test_defender_that_is_on_again_is_not_called_off(self):
         (item,) = self.area("was-off", "protection")["look"]
         self.assertEqual(("warn", "Defender was switched off for a time. It is on now."), (item["lv"], item["title"]))
-        self.assertEqual("Defender is off since 14:28. It also found a possible threat.",
-                         self.area("attention", "protection")["text"])
+        self.assertEqual("Defender is off since 14:28.", self.area("attention", "protection")["text"])  # its threat is dealt with
+        self.assertEqual("Defender is off since 14:28. It also found a possible threat.", self.area("attention-threat", "protection")["text"])
         self.assertEqual("fail", self.area("attention", "protection")["lv"])
 
     def test_many_alerts_of_one_kind_are_one_entry_with_the_whole_count(self):
@@ -399,6 +412,86 @@ class SimplePages(unittest.TestCase):
         self.assertEqual({"": "start", "#start": "start", "#alerts": "alerts", "#overview/noboot": "overview",
                           "#area/backups": "area/backups", "#area/nope": "start", "#settings": "settings", "#<img>": "start"},
                          self.out["routes"])
+
+    def test_a_step_that_names_a_windows_page_gets_a_button_with_a_fixed_address(self):
+        o = self.out["opens"]
+        self.assertEqual(o["addr"], ["windowsdefender://threatsettings", "windowsdefender://history", "windowsdefender://threat",
+                                     "ms-settings:appsfeatures", "ms-settings:signinoptions"])
+        self.assertEqual(o["pick"], [2, 2, 0, 1, 3, 4, -1, -1])
+        self.assertEqual(o["snapshotText"], -1)   # text from the snapshot never gets a button
+        script = re.search(r"<script>(.*?)</script>", PAGE, re.S)[1]
+        # The only navigation away from the page, and it takes the address from the fixed table.
+        self.assertEqual(re.findall(r"location\.href\s*=[^;\n]*", script), ["location.href = OPENS[Number(b.dataset.open)][2]"])
+        self.assertNotRegex(script, r"window\.open|location\.assign\(")
+
+    def test_an_answer_holds_until_something_new_happens(self):
+        def seen(name, *items, answers=(), n=None):
+            return name, opened(*items, rules={"defender-exclusion": f"Open alerts: {n}. Evaluated."} if n else None), 2, list(answers)
+        one, two = alert("defender-exclusion"), {**alert("defender-exclusion", last="2026-11-29T14:29:00Z"), "id": "b" * 32}
+        early = {**alert("defender-exclusion", last="2026-11-29T09:00:00Z"), "id": "c" * 32}
+        kind = "defender-exclusion"
+        out = run([seen("first", one, answers=[kind]), seen("same", one), seen("again", alert(kind, count=2, last="2026-11-29T14:30:00Z")),
+                   seen("replaced", early), seen("worse", {**one, "severity": "medium", "meaning": one["meaning"].replace("High", "Medium")}),
+                   seen("more", one, two), seen("unlisted", one, n=2), seen("late", one, early),
+                   seen("both", one, n=2, answers=["!" + kind]), seen("asked", one, n=2, answers=[kind]),
+                   seen("was-unlisted", {**early}, n=2), seen("new-for-closed", {**two, "meaning": two["meaning"].replace("14:29", "14:45")}, n=2)])
+        known = {name: out[name]["areas"]["protection"]["known"] == [kind] for name in out if isinstance(out[name], dict) and "areas" in out[name]}
+        self.assertEqual({"first": False, "same": True, "again": False, "replaced": False, "worse": False, "more": False, "unlisted": False, "late": False,
+                          "both": False, "asked": False, "was-unlisted": True, "new-for-closed": False}, known)
+        for name, hidden in known.items():
+            area = out[name]["areas"]["protection"]
+            self.assertEqual("ok" if hidden else "warn", area["lv"], name)
+            self.assertEqual([1] * out[name]["alerts"], out[name]["alertPlaces"], name)
+        self.assertNotIn("No warning about", str(out["same"]["areas"]["protection"]["known"]))
+
+    def test_a_setting_that_defender_changes_by_itself_stays_known_and_a_protection_does_not(self):
+        def change(subject, count, severity="medium"):
+            return opened(alert("defender-setting", severity, "Defender setting " + subject, count, f"2026-11-29T14:2{count}:00Z"))
+        for subject, severity, stays in (("other|" + "1" * 16, "medium", True), ("realtime|" + "1" * 16, "medium", False),
+                                         ("other|" + "1" * 16, "high", False)):
+            with self.subTest(subject=subject, severity=severity):
+                out = run([("a", change(subject, 1), 2, ["defender-setting"]), ("b", change(subject, 2, severity))])
+                self.assertEqual(["defender-setting"] if stays else [], out["b"]["areas"]["protection"]["known"])
+
+    def test_what_is_wrong_right_now_has_no_button(self):
+        items = {i["id"]: i for a in self.out["wrecked"]["areas"].values() for i in a["look"]}
+        now = {"stale", "service-stopped", "service-slow", "chain-failed", "scheduler", "delivery", "defender-off", "collector-gap",
+               "checkpoint-overdue", "receipt-chain", "protection-stale", "controls-old", "job-backup"}
+        self.assertEqual({}, {k: i for k, i in items.items() if k in now and (i["ask"] or i["done"])})
+        self.assertEqual("Did you do this?", self.area("was-off", "protection")["look"][0]["ask"])
+        self.assertTrue(items["malware"]["done"] and not items["malware"]["ask"])
+
+    def test_a_disk_that_is_known_is_never_called_encrypted(self):
+        def disk(state):
+            return changed(lambda d: d["protection"]["bitlocker"]["volumes"][0].update(protection=state))
+        out = run([("a", disk("off"), 2, ["disk"]), ("b", disk("off")), ("c", disk("suspended"))])
+        area = out["b"]["areas"]["protection"]
+        self.assertEqual((["disk"], "ok", "Defender is on."), (area["known"], area["lv"], area["text"]))
+        self.assertNotIn("ncrypted", str(area["parts"]))
+        self.assertEqual([], out["c"]["areas"]["protection"]["known"])
+
+    def test_a_threat_is_only_called_dealt_with_when_nothing_is_left(self):
+        base = next(a for n in ("attention", "hostile") for a in sample(n)["alerts"]["open"] if a.get("defender"))
+        file = {**base["defender"]["files"][0], "action": "quarantined"} if base["defender"]["files"] else None
+        self.assertIsNotNone(file)
+        clean = {**base["defender"], "action": "quarantined", "files": [file], "files_not_shown": 0, "failed_files": 0,
+                 "files_untracked": False, "failed_untracked": False}
+        cases = {"dealt": {}, "allowed": {"action": "allowed"}, "failed": {"action": "failed"}, "file": {"files": [file, {**file, "action": "not reported"}]},
+                 "failed-file": {"failed_files": 1}, "hidden": {"files_not_shown": 1}, "untracked": {"files_untracked": True}}
+        out = run([(k, opened({**alert("malware"), "defender": {**clean, **v}})) for k, v in cases.items()])
+        for name in cases:
+            with self.subTest(case=name):
+                area = out[name]["areas"]["protection"]
+                self.assertEqual([] if name == "dealt" else ["malware"], [i["id"] for i in area["look"]])
+                self.assertEqual(["Defender dealt with a threat by itself."] if name == "dealt" else [], area["notes"])
+                self.assertNotIn("No warning about a threat is open.", str(area["parts"]))
+
+    def test_damaged_answers_are_dropped_and_a_refusal_is_said(self):
+        broken, listed, number, mixed = self.out["badAnswers"]
+        self.assertEqual([], broken[0])
+        self.assertIn("damaged", broken[1])
+        self.assertEqual(([], [], ["disk"]), (listed[0], number[0], mixed[0]))
+        self.assertIn("could not be saved", self.out["answerRefused"])
 
     def test_the_font_choice_is_checked_saved_and_a_refusal_is_said(self):
         fonts = self.out["fonts"]

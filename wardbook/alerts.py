@@ -176,6 +176,9 @@ FAILED_ACTION = {"1008", "1118", "1119"}
 # defined" and any other name are "other"; a detection event (1116, 1006, 1015, 1160) reports no action: "not reported".
 ACTIONS = {"quarantine": "quarantined", "remove": "removed", "clean": "cleaned", "block": "blocked",
            "allow": "allowed", "no action": "none", "none": "none"}
+# The same by "Action ID", which Windows does not translate as it does the name ("Quarantaine" in French):
+# https://learn.microsoft.com/windows/win32/lwef/mpthreat-action. Any other number: the name decides.
+ACTION_IDS = {"1": "cleaned", "2": "quarantined", "3": "removed", "6": "allowed", "9": "none", "10": "blocked"}
 ACTION_STATES = {"quarantined", "removed", "cleaned", "blocked", "allowed", "none", "failed", "other", "not reported"}
 SUCCESS = {"quarantined", "removed", "cleaned", "blocked"}  # only these clear a failure recorded for the same file
 AFTER_FAILURE = {"not reported", "allowed", "none", "other"}  # what can follow a failure without clearing it
@@ -313,6 +316,8 @@ def threat_action(code, f):
     if code in FAILED_ACTION:
         return "failed"
     name = f.get("action_name")
+    if code == "1117" and f.get("action_id") in ACTION_IDS:
+        return ACTION_IDS[f["action_id"]]
     if code != "1117" or not isinstance(name, str):
         return "not reported"
     if "action_name" in abnormal(f):

@@ -1318,6 +1318,27 @@ class DefenderThreats(unittest.TestCase):
             self.assertEqual(("critical", "high", "failed"), (found["severity"], item["severity"],
                                                               item["defender"]["action"]))
 
+    def test_the_action_number_answers_where_windows_translates_the_name(self):
+        for number, name, action in (("2", "Quarantaine", "quarantined"), ("3", "Supprim\u00e9", "removed"), ("1", None, "cleaned"),
+                                     ("10", "X", "blocked"), ("6", "X", "allowed"), ("9", "X", "none"),
+                                     ("8", "X", "other"), ("0", "Quarantine", "quarantined"), ("77", "X", "other")):
+            with self.subTest(number=number, name=name):
+                _, item, _ = self.one([self.defender(1117, action=name, **{"Action ID": number})])
+                self.assertEqual(action, item["defender"]["action"])
+        # A detection reports no action, whatever number it carries; a failure stays a failure.
+        _, item, _ = self.one([self.defender(1116, action="Non applicable", **{"Action ID": "9"})])
+        self.assertEqual("not reported", item["defender"]["action"])
+        _, item, _ = self.one([self.defender(1118, action="Quarantaine", **{"Action ID": "2"})])
+        self.assertEqual("failed", item["defender"]["action"])
+
+    def test_a_warning_recorded_before_the_number_was_read_is_corrected_by_the_next_start(self):
+        journal.append(self.root, [self.defender(1117, action="Quarantaine", **{"Action ID": "2"})])
+        with patch.object(alerts, "ACTION_IDS", {}):
+            alerts.update(self.root, self.cfg)
+            self.assertEqual("other", board_of(self.root)["open"][0]["defender"]["action"])
+        alerts.update(self.root, self.cfg)
+        self.assertEqual("quarantined", board_of(self.root)["open"][0]["defender"]["action"])
+
     def test_another_file_under_the_same_threat_is_visible_and_listed(self):
         found, item, out = self.one([self.defender(1117, action="Remove"),
                                      self.defender(1117, path=OTHER, action="Quarantine", when=at(9))])
