@@ -48,6 +48,11 @@ AUDIT = {
     "audit-process-termination": ("0cce922c-69ae-11d9-bed3-505054503030", 1),
     "audit-filtering-connections": ("0cce9226-69ae-11d9-bed3-505054503030", 3),
 }
+AUDIT_VOLUME = ("volume: Windows then writes an event for every program start, program end or network connection, whichever "
+                "this setting records. On a busy PC that can be thousands an hour: older events in the Security log are "
+                "overwritten sooner, and the wardbook journal, which no command shortens, grows with them. In one test a "
+                "journal of 300,000 records made the service take over 13 minutes to start. The rollback of this plan "
+                "puts the setting back as it was; what is already in the journal stays")
 ASR = {
     "drivers": "56a863a9-875e-4185-98a7-b882c64b5ce5",
     "lsass": "9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2",
@@ -789,6 +794,8 @@ def notice(control, mode, provider, confirm=False, retry=None, through=None):
     if cloud_rule(control):
         lines.append("this rule acts only with Microsoft cloud membership (MAPSReporting 1 or 2), which the guest and "
                      "this PC must share; apply refuses when membership is not 1 or 2")
+    if control in AUDIT:
+        lines.append(AUDIT_VOLUME)
     lines.extend(RESTART_NOTICES.get(control, ()))
     if control == "hvci-enable" and retry is not None:
         # A fact of the signed configuration, which the plan binds (config_sha256). Whether it matches this tool's

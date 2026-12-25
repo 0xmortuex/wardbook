@@ -1,10 +1,10 @@
 # Windows control transactions
 
-Wardbook can plan and reverse one Windows 11 Pro control at a time. The resident collector never invokes the writer. Guest execution and verification are required before any production use and have not yet been completed on a Windows guest. An owner signature on a guest result and separate approval of the exact production plan are required for the production workflow.
+Wardbook can plan and reverse one Windows 11 Pro control at a time. The resident collector never invokes the writer. Guest execution and verification are required before any production use. In the project's own test machine every control has been applied, read back and rolled back; that does not replace the run in yours. An owner signature on a guest result and separate approval of the exact production plan are required for the production workflow.
 
 ## Catalog and target
 
-Run these read-only commands from the project directory. The catalog works on either platform. The target command requires native 64-bit Windows Python and returns the edition, build, update revision, management indicators and a pseudonymous machine identifier.
+Run these read-only commands with the installed Python, `& "$env:ProgramFiles\Wardbook\venv\Scripts\python.exe"` in place of `python`. From a repository folder, leave out `-I` and use a normal, unelevated console. The catalog works on either platform. The target command requires native 64-bit Windows Python and returns the edition, build, update revision, management indicators and a pseudonymous machine identifier.
 
 ~~~powershell
 python -I -B -m wardbook control-catalog
@@ -16,7 +16,7 @@ python -I -B -m wardbook control-target
 | LLMNR, WinHTTP WPAD, AutoPlay, RDP, SMBv1 server | Each targets one machine setting. Review DNS, proxy, remote access and legacy share dependencies. The SMB item leaves client components and optional-feature servicing under Windows ownership. |
 | UAC, VBS, memory integrity and LSA protection | Secure desktop, admin consent and EnableLUA are separate items. The catalog identifies reboot-dependent settings. Device Guard and Wininit provide additional observations. Firmware locks need an independent recovery procedure. |
 | Windows PowerShell script-block logging and three audit subcategories | Logging can capture secrets in the native channel. The audit controls add process creation, termination or filtering-platform auditing while preserving existing success/failure bits. Measure Security-log volume in the guest. |
-| 18 client ASR rules | Each audit or block plan names one Defender rule GUID. Block requires the rule to be in audit and an audit apply of that rule recorded by Wardbook in the control ledger and not rolled back. Review supported applications, prerequisites and rule-specific behavior in the Microsoft reference. |
+| 18 client ASR rules | Each audit, warn or block plan names one Defender rule GUID. Warn requires the rule to be in audit; block requires it to be in audit or warn. Each needs an apply of that weaker mode recorded by Wardbook in the control ledger and not rolled back. Two rules, `asr-lsass` and `asr-office-injection`, have no warn mode. Review supported applications, prerequisites and rule-specific behavior in the Microsoft reference. |
 | Four Defender preferences | Cloud block level, network protection, potentially unwanted applications (PUA) and controlled folder access. Each changes one Set-MpPreference value, described in the next section. |
 | **mp-trusted-folder** | One mode, exclude. Adds the one folder named by the signed `[defender] trusted_folder` to Defender's path exclusions with Add-MpPreference. Defender then scans nothing in that folder. The folder must exist and be changeable only by administrators; Wardbook never creates it. Rollback removes only that entry, and only if the ledger proves Wardbook added it. See "Trusted folder and defender-restore" below. |
 | **appcontrol-audit** | One mode, audit. Deploys Wardbook's unsigned App Control audit policy with CiTool. It blocks nothing. Requires Windows 11 24H2. Planning stops on any policy Wardbook did not create, on a policy with Wardbook's ID that enforces, is signed, has another version, an unreadable mode or an unknown signed state, and on Smart App Control on or evaluating. A retry of an apply with a recorded intent accepts Wardbook's own policy, active or not. If the listing can't confirm the mode of the policy Wardbook just deployed, the apply records **apply_unconfirmed** and says so, but only if the deployed file matches the binary hash the plan recorded. Otherwise the policy is treated as foreign. Rollback removes the policy under Wardbook's ID if the listing reports it unsigned. With the signed state unknown, it removes it only on ledger proof (the deployed file matches a recorded apply_binary hash) and records that as **removal_basis**. It warns if the policy was not Wardbook's and is judged by the ID no longer being listed. It refuses a signed policy, and an unknown signed state without that proof. It's `cmd.exe` running `CiTool --remove-policy`, with no PowerShell and no restart. See `design/app-control-audit.md`. |
@@ -32,7 +32,9 @@ Microsoft documents SMB server and client policy separately. Defender rule behav
 | **mp-pua** | audit (2), block (1) | PUAProtection: records, or quarantines, potentially unwanted applications. |
 | **mp-cfa** | audit (2), block-disk (3) | EnableControlledFolderAccess. Audit records untrusted changes to protected folders and disk sectors. **block-disk blocks only disk-sector writes and ends protected-folder write auditing**: untrusted folder changes are then neither blocked nor recorded. The catalog effect, the signed operation and the plan notice all say so. Full block (1) is not offered. |
 
-Every control needs Defender in normal mode with real-time protection. The stronger mode needs two things. The current value must be the weaker mode, and the control ledger must record an apply of the weaker mode for this control by Wardbook that was not rolled back. The weaker mode is audit, or high for cloud level. A matching current value set some other way is not enough. For example, PUA is in audit by default on current Windows, so a first plan can't be block. Planning can't read the ledger, so the plan's **notice** says that apply enforces this order. If the weaker mode is already in place, applying its plan writes nothing and records **apply_confirmed** in the ledger. Only an apply or confirmation recorded after the last rollback of an apply of the weaker mode counts. Rolling back the audit apply therefore cancels earlier confirmations for that control. The same rule now applies to ASR block. A current value of block or block-disk is never weakened.
+Every control needs Defender in normal mode with real-time protection. The stronger mode needs more than the owner's signature. The current value must be the weaker mode, and the control ledger must record an apply of the weaker mode for this control by Wardbook that was not rolled back. The weaker mode is audit, or high for cloud level. A matching current value set some other way is not enough. For example, PUA is in audit by default on current Windows, so a first plan can't be block. Planning reads the ledger only for a plan that carries the report below; apply checks this order for every plan, and the plan's **notice** says so. If the weaker mode is already in place, applying its plan writes nothing and records **apply_confirmed** in the ledger. Only an apply or confirmation recorded after the last rollback of an apply of the weaker mode counts. Rolling back the audit apply therefore cancels earlier confirmations for that control. The same rule now applies to ASR block. A current value of block or block-disk is never weakened.
+
+**The report and the waiting time.** A plan that sets one of these controls or an ASR rule to warn or block also carries a "would block" report from the journal: run `control-plan` with `--journal` in an elevated console, and give `--journal` again to `control-apply`. On a real PC at least 14 days must have passed since Wardbook's newest apply or confirmation of the weaker mode; confirming it again starts the count anew. `audit_days` under `[controls]` in the signed configuration changes the 14 days, from 7 to 90. LSA protection needs `--journal` and the report too; it has no weaker mode, so there `audit_days` is the period the report looks at, not a wait. Cloud level is the exception: no Defender event says what a higher level would block, so it has neither the report nor the waiting time.
 
 **Confirm-only plans.** A plan is confirm-only when its signed prior state equals its desired state and its mode is the weaker mode of a stronger one. The plan notice says so. It changes nothing and creates no restore point, and the notice you sign says both. No guest apply or rollback can be proved for it. In production it is planned and applied without guest evidence. It still needs the owner's signature, the approval digest, elevation, the same machine and a ledger entry. Apply reads the setting again. If the current state differs from the desired state, apply refuses and writes nothing. A change then needs a normal plan, with guest evidence in production. The later block (or high-plus) plan always needs full guest evidence.
 
@@ -93,7 +95,7 @@ Rollback has the same gates as for the other controls. It doesn't refuse because
 
 The plan notice also states the tamper protection state. Nothing confirms that tamper protection guards these four, so Wardbook doesn't refuse because of it. If Windows ignores a write, the readback mismatch is journaled. That happens after the restore point and the intent entry, and apply stops.
 
-UNVERIFIED until a Windows test machine runs it:
+UNVERIFIED. Every control has since been applied and rolled back in a test machine, but these single points were not each checked there:
 
 - That `Remove-MpPreference -EnableNetworkProtection` deletes the local value and leaves the effective value at 0.
 - That Set-MpPreference writes that documented local value.
@@ -420,7 +422,9 @@ An elevated `control-plan`, `control-apply`, `control-rollback`, `control-observ
 
 **The code check covers the package folder.** `check_code`, which every elevated command runs, checks that only administrators can change the `wardbook` package folder, its `.py` files, its `__pycache__` and the folders above it.
 
-### UNVERIFIED until a Windows test machine runs it
+### UNVERIFIED
+
+The exclusion and one restore have since worked in a test machine. The single points below were not each checked there.
 
 **Test this first, on the test machine, in the display language the target PC uses:** run `MpCmdRun.exe -CheckExclusion -Path` for an excluded folder and for a folder that is not excluded, and note the exit code and the exact text on both streams. Wardbook needs the English words "is excluded" and "is not excluded". A Defender tool that prints them in another language makes every answer "no answer". Then every apply ends in apply_unconfirmed, every rollback in rollback_unconfirmed, and `defender-restore` refuses every time, so the whole feature is unusable on that PC. Nothing wrong is recorded in that case; it just never completes. Microsoft's documentation gives the English words and does not say whether they are translated.
 
@@ -556,7 +560,7 @@ If one fails, every control row is unknown with the reason, and no earlier readi
 
 ### What the panel's service can read
 
-The service reads each control's state itself. UNVERIFIED until checklist row 11.32 runs: the last column is from the code and from memory of Microsoft's documentation, except where it says "seen".
+The service reads each control's state itself. UNVERIFIED: the last column is from the code and from memory of Microsoft's documentation, except where it says "seen".
 
 | Controls | What is read | Without administrator rights |
 |---|---|---|
@@ -569,7 +573,7 @@ The service reads each control's state itself. UNVERIFIED until checklist row 11
 | mp-cloud-level, mp-network-protection, mp-pua, mp-cfa | The same, and Defender's local key | As above |
 | mp-trusted-folder | Defender's exclusion list | Never: Defender shows it only to administrators |
 
-A read that is refused never removes a row. For the trusted folder, the three audit controls, the SMB server and the two Device Guard controls, a refused read is answered from the summary: `control-apply`, `control-rollback` and `control-observe`, run as administrator, record each one's reading there, with its time, and a reading that failed as failed. The row then shows that reading, judged as the service judges its own, with "The reading by an administrator at" and the time; without one it is unknown, and its note gives the cause and names control-observe. A reading the service makes itself always wins, and an administrator's reading of another setting than the one the service now reads (the registry value of the SMB server and Device Guard controls) is not used. Checklist row 11.33.
+A read that is refused never removes a row. For the trusted folder, the three audit controls, the SMB server and the two Device Guard controls, a refused read is answered from the summary: `control-apply`, `control-rollback` and `control-observe`, run as administrator, record each one's reading there, with its time, and a reading that failed as failed. The row then shows that reading, judged as the service judges its own, with "The reading by an administrator at" and the time; without one it is unknown, and its note gives the cause and names control-observe. A reading the service makes itself always wins, and an administrator's reading of another setting than the one the service now reads (the registry value of the SMB server and Device Guard controls) is not used.
 
 ## Export, recovery and limits
 

@@ -4,7 +4,7 @@ The resident process runs one thread for each selected native source and one sch
 
 ## Signed selection
 
-Use the production profile for the operating system. Add a service section to the same local TOML used by the scheduler and sign the complete document. Install its allowed-signers file under separate administrative control. Source names must also be present in the top-level source allowlist. The service loads one revision at startup. Stop and restart it to select a newly signed revision.
+Start from the example `wardbook.toml` in the repository. Change `profile = "fixture"` to `profile = "windows"` (or `"linux"`), leave the other lines as they are, and add the tables below at the end. On Windows also add the `[panel]` table ([below](#panel-output-directory-windows)); without it the panel has no data. For alerts add the `[alerts]` table ([below](#alerts-windows)). Sign the complete document. Install its allowed-signers file under separate administrative control. Source names must also be present in the top-level source allowlist. The service loads one revision at startup. Stop and restart it to select a newly signed revision.
 
 ```toml
 [service]
@@ -13,15 +13,17 @@ poll_seconds = 30
 [service.sources.security]
 epoch = "endpoint-a.security.1"
 
-[service.sources.sysmon]
-epoch = "endpoint-a.sysmon.1"
-
 [service.sources.defender]
 epoch = "endpoint-a.defender.1"
 
 [service.sources.msi]
 epoch = "endpoint-a.application.1"
+
+[service.sources.codeintegrity]
+epoch = "endpoint-a.codeintegrity.1"
 ```
+
+Add `[service.sources.sysmon]` only if Sysmon is installed; a source that is missing keeps the service status unhealthy.
 
 Use the following source tables on Linux with its profile instead. Supply the actual log offset, including changes across daylight-saving intervals.
 
@@ -44,6 +46,23 @@ A Windows event with a raw control character, a NUL or a lone UTF-16 surrogate i
 
 Each component runs independently. An exception in one component is recorded with its type and message as a `component_failed` (or `collector_unavailable`) gap entry and in the status file, and that component alone retries with back-off of up to five minutes. If the journal refuses the entry, the component still retries: the status file shows its failure, a component named `journal` is `degraded` there with the number of entries not journaled and the reason, and the entries are journaled, with their original times, once the journal accepts writes again. Entries still refused at a stop are lost; the last status file gives their number. A stop writes phase `stopping` to the status file first, because Windows gives services only about 5 seconds at shutdown. Stop and shutdown wait at most 20 seconds for components; any still running are named in `forced_stop` in the status file and the `service_stopped` entry. Stop requests let a current journal publication finish. An interrupted external worker can leave an open intent for reconciliation.
 
+## Alerts (Windows)
+
+Alerts are off until the signed configuration turns them on:
+
+```toml
+[alerts]
+enabled = true
+```
+
+The service then evaluates the rules once a minute, over the sources you selected. Alerts only report. Optional keys in the same table:
+
+- `disabled_rules`: a list of rule names to leave out, spelled as the alerts show them.
+- `developer_zone`: one folder with programs you build yourself, not Downloads, Desktop or Temp.
+- `policy_ids`: a list of App Control policy IDs.
+- `intelligence_max_days`, `update_max_days`: how many days old Defender's signatures and the last Windows update may be, 1 to 3650. They need a posture job or `check-posture` ([posture.md](posture.md)), which measures the age.
+- `notify_quiet_until` (a date, `YYYY-MM-DD`), `notify_high_per_hour` (1 to 20), `critical_repeat_minutes` (15 to 1440): how often the desktop notifier speaks up. In the first 7 days after the journal is made it shows only critical alerts and components that stopped reporting; `notify_quiet_until` changes that date. The installer sets the notifier up only when `[panel]` names an `owner_account`; on an existing install run it again with `-Upgrade`.
+
 ## Evidence limits
 
 - **MSI outcomes are claims.** The Application log accepts classic events from ordinary local writers, so anyone can write an event that names the `MsiInstaller` source. Installer evidence therefore has basis `reported`, not `observed`. The record keeps what the event XML says about its writer: `writer_sid` (Security UserID, supplied by the writer through `ReportEvent`), `writer_pid` (Execution ProcessID, where Windows records it) and `provider_form` (`classic` without a provider GUID, the expected form for the genuine source; `manifest` when a GUID is present). None of these authenticates the writer. Corroborate installs with inventory snapshots or Security 4688 process starts of `msiexec.exe`.
@@ -51,6 +70,8 @@ Each component runs independently. An exception in one component is recorded wit
 - Defender 5001, 5010 and 5012 (protection disabled), 5007 (configuration changed, including exclusions; `exclusion` is set when the new value is under `Exclusions`) and 5013 (tamper protection blocked a change) each produce a detection verdict.
 
 ## Entry points
+
+If you used `Install-Wardbook.ps1`, skip the installation in this section: it is for an installation by hand. The installer makes no `wardbook` command. Wherever this page writes `wardbook`, use `& "$env:ProgramFiles\Wardbook\venv\Scripts\python.exe" -I -B -m wardbook` from an elevated prompt.
 
 Install the project in a protected virtual environment using `python -m pip install .` from its root (not an editable install). Use an initialized private journal directory. Keep the runtime, local TOML, trust file and release directories outside locations writable by the service identity. Grant that identity journal write access, read access to selected sources and only the repository/credential access required for its jobs.
 
@@ -62,7 +83,7 @@ wardbook query JOURNAL gaps
 
 The status command reads a local heartbeat file containing the process ID, signed configuration digest and per-component state with the last failure. `heartbeat_current` is true only when the heartbeat is under 45 seconds old, the phase is `running` and every component is in a working state (`reading`, `running`, `anchored` or `awaiting_signature`). Any other component is listed in `unhealthy_components`. Heartbeat age comes from wall-clock time. A stale file can survive a crash. Use the OS service manager to establish whether the process is actually running. The journal records service start/stop and gap events. Prolonged source failures back off to one retry per five minutes. A corrupted or unwritable journal can also prevent that diagnostic from being committed; the status file then says so.
 
-The service reads and verifies the whole journal when it starts and keeps the verified chain tip, every evidence key and the size and modification time of each segment in memory. An append after that lists the journal folder and reads only segments other processes added. A segment that is missing or whose size or time changed, a changed retired pack or a changed journal identity causes a full read before anything is written, and a broken chain is refused. An edit of an old segment that keeps both size and time, or on Windows one made through another hard link or a handle still open, is not noticed by an append. The full chain check of the panel (first two minutes after the start, then every six hours) and the next service start find it. Without `[panel]` only the next start, a delivery pass or `wardbook verify` does. The same holds for a change of the retention signers. The kept keys take memory that grows with the journal.
+The service reads and verifies the whole journal when it starts and keeps the verified chain tip, every evidence key and the size and modification time of each segment in memory. An append after that lists the journal folder and reads only segments other processes added. A segment that is missing or whose size or time changed, or a changed journal identity, causes a full read before anything is written, and a broken chain is refused. An edit of an old segment that keeps both size and time, or on Windows one made through another hard link or a handle still open, is not noticed by an append. The full chain check of the panel (first two minutes after the start, then every six hours) and the next service start find it. Without `[panel]` only the next start, a delivery pass or `wardbook verify` does. The kept keys take memory that grows with the journal.
 
 ## Windows 11 Pro
 
@@ -108,7 +129,7 @@ Start-Service WardbookAudit
 Get-Service WardbookAudit
 ```
 
-Registration first checks permissions and refuses with the failing path, the principal and its rights. It changes no ACL. The interpreter's virtual environment, the base installation named by `pyvenv.cfg`, the installed package and every file and folder inside them must be owned by and writable only by SYSTEM, Administrators or TrustedInstaller. The same applies to the configuration, its signature, the signers file and their folder. Each `.pth` line in site-packages is read as Python's `site` module reads it: `#` and blank lines are skipped; a line starting `import ` or `import<TAB>` is code run at every start and is refused; any other line is joined to site-packages, so an absolute line stays absolute. Every directory or file a line adds must pass the same check wherever it is, and a line naming a missing path, a drive-relative path (`D:foo`) or a network path is refused. Each parent of these paths up to the drive root must not let anyone else delete, rename or re-permission entries, and none may be a link or junction. The journal tree may additionally be written by `NT SERVICE\WardbookAudit`, and no one else may read, list, execute or write anything in it. Inherited entries count; `CREATOR OWNER` entries are ignored because only an allowed writer can create objects there, and an `OWNER RIGHTS` entry is ignored because it reaches only the object's owner, who must already be an allowed one (Python gives a folder it makes with mode `0o700` a protected list of `OWNER RIGHTS`, SYSTEM and Administrators, which has no entry for the service. Wardbook therefore makes the folders that belong to the journal, such as `journal\service-state` and a retired pack, without a mode, so that they inherit the journal's rule. The list remains on the scheduler's temporary `worker-` and `restore-` folders in `journal\jobs-state`, which only their creator uses, and on folders an earlier version made, which are not changed). Registration then sets SCM failure actions: restart after one minute, one minute, then five minutes, reset after a day. It also enables failure actions for a nonzero exit, so a failed coordinator (exit code 1064) restarts. A requested stop that had to be forced exits 0 and is reported in the status file instead.
+Registration first checks permissions and refuses with the failing path, the principal and its rights. It changes no ACL. The interpreter's virtual environment, the base installation named by `pyvenv.cfg`, the installed package and every file and folder inside them must be owned by and writable only by SYSTEM, Administrators or TrustedInstaller. The same applies to the configuration, its signature, the signers file and their folder. Each `.pth` line in site-packages is read as Python's `site` module reads it: `#` and blank lines are skipped; a line starting `import ` or `import<TAB>` is code run at every start and is refused; any other line is joined to site-packages, so an absolute line stays absolute. Every directory or file a line adds must pass the same check wherever it is, and a line naming a missing path, a drive-relative path (`D:foo`) or a network path is refused. Each parent of these paths up to the drive root must not let anyone else delete, rename or re-permission entries, and none may be a link or junction. The journal tree may additionally be written by `NT SERVICE\WardbookAudit`, and no one else may read, list, execute or write anything in it. Inherited entries count; `CREATOR OWNER` entries are ignored because only an allowed writer can create objects there, and an `OWNER RIGHTS` entry is ignored because it reaches only the object's owner, who must already be an allowed one (Python gives a folder it makes with mode `0o700` a protected list of `OWNER RIGHTS`, SYSTEM and Administrators, which has no entry for the service. Wardbook therefore makes the folders that belong to the journal, such as `journal\service-state`, without a mode, so that they inherit the journal's rule. The list remains on the scheduler's temporary `worker-` and `restore-` folders in `journal\jobs-state`, which only their creator uses, and on folders an earlier version made, which are not changed). Registration then sets SCM failure actions: restart after one minute, one minute, then five minutes, reset after a day. It also enables failure actions for a nonzero exit, so a failed coordinator (exit code 1064) restarts. A requested stop that had to be forced exits 0 and is reported in the status file instead.
 
 Registration sets the start type Manual and leaves the newly created service stopped: Windows must not start it at a restart before it is a member of Event Log Readers. Step 3 above switches it to Automatic after the membership. On removal, supply the same paths and an available pre-change restore point. The script compares the registered command and account before stopping and deleting the definition. Existing unrelated definitions are refused. The data directory, evidence, trust files, operator-provisioned ACLs and repositories remain under their respective owners.
 
@@ -130,6 +151,8 @@ The control panel (`panel.html`) runs as the owner's normal account and cannot r
 directory = 'C:\ProgramData\WardbookPanel'
 interval_seconds = 10
 ```
+
+To show account facts too, add `owner_account = 'your-account-name'` to this table. Every local account can read what the panel shows.
 
 An administrator creates the folder before starting the service. Keep it outside the journal and outside `%ProgramData%\Wardbook` (whose closed ACL would stop the owner browsing to it), and remove inherited entries. Its permissions, in words:
 
@@ -166,6 +189,8 @@ wardbook write-snapshot JOURNAL --config CONFIG --config-signers ALLOWED_SIGNERS
 It needs the service status file, and it refuses while the service runs, because the service holds the service-state lock.
 
 ## Ubuntu
+
+Unpack the release as a normal user, not as root. The 0.1.0 file was built on Windows and marks its files as writable by everyone; `tar` run by root keeps that. If you must unpack as root, use `tar --no-same-permissions` with `umask 022`.
 
 The unit expects a dedicated existing `wardbook` account, an environment under `/opt/wardbook/venv`, configuration and signers under `/etc/wardbook` and an initialized journal under `/var/lib/wardbook/journal`. It restricts filesystem writes to the working state and private temporary directory. Add an administrator-owned unit drop-in with specific `ReadWritePaths=` entries for approved mounted backup repositories. Provision source read permissions separately. auditd writes `/var/log/audit/audit.log` readable by root only unless `log_group` is set: put `log_group = wardbook` in `/etc/audit/auditd.conf` and restart auditd before registering. Take the volume/configuration snapshot required by the deployment plan before registering the unit. [Unit definition](../deploy/linux/wardbook-audit.service) · [Registration and removal script](../deploy/linux/manage-service.sh)
 

@@ -1127,8 +1127,7 @@ class ThirdReview(unittest.TestCase):
         self.assertIn(r"\t8.exe", texts)  # (c) the first member stays after later bursts
         self.assertIn(r"\t67.exe", texts)
         header, *subjects = alerts.members(self.root, flood["id"])
-        self.assertEqual(("flood", "open", members, "complete"),
-                         (header["kind"], header["state"], header["subjects"], header["history"]))
+        self.assertEqual(("flood", "open", members), (header["kind"], header["state"], header["subjects"]))
         entry, = [s for s in subjects if s["paths"] == [hidden]]
         self.assertEqual(([hidden_hash], [parent.strip("{}")], at(50), at(50), 1, []),
                          (entry["sha256"], entry["parents"], entry["first"], entry["last"], entry["records"],

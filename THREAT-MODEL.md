@@ -1,6 +1,6 @@
 # wardbook threat model
 
-This describes the design. Parts of it have run in one Windows 11 test virtual machine ([README](README.md) status box); no attack was tried against it.
+This describes the design. Parts of it have run in Windows 11 test virtual machines ([README](README.md) status box); no attack was tried against it.
 
 ## The user
 
@@ -36,7 +36,7 @@ A trojanised download, package or browser extension.
 
 ### (c) Someone with physical possession of the PC
 
-- **Prevented:** nothing by wardbook. Disk encryption is BitLocker's job; the service account cannot read its state (shown as unknown).
+- **Prevented:** nothing by wardbook. Disk encryption is BitLocker's job; if the service account cannot read its state, the panel shows unknown.
 - **Detected:** offline edits to checkpointed history.
 - **Not addressed:** use of the owner's sign-in, firmware tampering.
 
@@ -57,7 +57,7 @@ A trojanised download, package or browser extension.
 - **A proposal is not an approval.** Proposals can be wrong.
 - **An audit policy blocks nothing.**
 - **An acknowledgement covers only the evidence seen.** New evidence reopens the alert.
-- **Unknown stays unknown:** BitLocker and account policy are unreadable to the service account.
+- **Unknown stays unknown:** a value the service account cannot read is shown as unknown, never as healthy. This can include BitLocker and account policy.
 
 ## What the trusted folder changes
 
@@ -76,7 +76,8 @@ The trusted folder is a deliberate hole in antivirus coverage. Defender does not
 | The owner's signing key | It authorises configuration, setting plans and test-VM evidence. | A thief could choose sources and jobs and sign fake test evidence. |
 | The test-VM evidence | The owner signs it after reviewing a workload report. | A careless sign-off lets an untested change through. |
 | Windows Event Log, Sysmon and Defender | They are the only sources; alerts and learners read the journal built from them. | False or missing records; only some failures show as gaps. |
-| NTFS permissions and the service account | They keep normal users out of the journal, code and trust files. | A user-rights program could alter recording. The installer checks them; it has run in one test machine. |
+| NTFS permissions and the service account | They keep normal users out of the journal, code and trust files. | A user-rights program could alter recording. The installer checks them; it has run in two test machines. |
+| The service account | It is in the group Event Log Readers, so that it can read the Security log. | Whoever takes over the service can read sign-ins and, where that auditing is on, the command lines of programs. |
 | The OpenSSH client at its system path | It does all signing and verification. | A replaced `ssh-keygen` could accept anything. |
 | System Restore and the control ledger | They support rollback. | A lost ledger leaves the plan and restore point. |
 | Python and the installed code | Everything runs in them. | A modified runtime has the service's rights. |

@@ -355,7 +355,7 @@ class LearningTest(unittest.TestCase):
                 imported |= {"." * node.level + (node.module or "") + ":" + a.name for a in node.names}
         self.assertEqual({"collections:OrderedDict", "dataclasses:replace", "datetime:datetime", "datetime:timedelta",
                           "datetime:timezone", "hashlib", "ipaddress:ip_address", "ipaddress:ip_network", "os", "re",
-                          "time", ".:journal", ".codec:Invalid", ".codec:timestamp", ".retention:load_prefix"}, imported)
+                          "time", ".:journal", ".codec:Invalid", ".codec:timestamp"}, imported)
         builtins = {"exec", "eval", "compile", "__import__", "open", "getattr", "setattr", "globals", "vars"}
         methods = {"system", "popen", "startfile", "Popen", "run", "call", "check_call", "check_output", "import_module",
                    "spawnv", "execv", "open", "write_text", "write_bytes", "unlink", "remove", "rename", "mkdir", "rmdir",
@@ -604,27 +604,6 @@ class SignerTest(unittest.TestCase):
         self.assertIn("program first seen within the last 24 hours", app["reasons"])
         self.assertIn(outbound.say(outbound.ASSUMED, "C"), app["flags"])
         self.assertEqual({"needs-review"}, {r["status"] for r in app["rules"]})
-
-    def test_a_conflict_cannot_vanish_when_earlier_records_expire(self):
-        """The reviewer's case: unsigned then valid is a conflict; after a re-seed without the unsigned start (expired)
-        the path was valid and proposed. With any expired history no path counts as signed and valid."""
-        x = Xml()
-        unsigned = x.signed(when(13), APP_START, pid=280, status="Unsigned", signed="False", signer=None)
-        rest = decode([*x.anchor(), *stable(x, app=APP), self.helper(x), x.signed(when(12), APP_START)])
-        self.assertEqual("conflict", program(learn(decode([unsigned]) + rest).report(NOW), APP_C)["signature"]["state"])
-        self.assertEqual("valid", program(learn(rest).report(NOW), APP_C)["signature"]["state"])  # nothing expired
-        reseeded = Learner(expired=1, clock=NOW.timestamp, system="C:")  # the unsigned start was seq 1, now expired
-        for seq, ev in enumerate(rest, 2):
-            reseeded.add({"seq": str(seq), "evidence": ev})
-        report = reseeded.report(NOW)
-        app = program(report, APP_C)
-        self.assertEqual(("history_incomplete", True), (app["signature"]["state"], report["window"]["history_expired"]))
-        self.assertIn(outbound.EXPIRED, app["reasons"])
-        self.assertEqual({"needs-review"}, {r["status"] for r in app["rules"]})
-        block = programs_outbound(reseeded, NOW)
-        snapshot(block)
-        self.assertEqual([], block["allow_list"])
-        self.assertTrue(all(p["signer_status"] == "unknown" for p in block["pending"]))
 
     def test_an_update_with_the_same_signer_needs_review_once(self):
         old, new = "cd" * 32, "ef" * 32

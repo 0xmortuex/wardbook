@@ -29,13 +29,16 @@ Add a delivery table to the signed production configuration. With a nonempty sig
 ```toml
 [delivery]
 exchange = '\\verifier\wardbook\exchange-a'
-signers = 'C:\WardbookConfig\verifier_allowed_signers'
+signers = 'C:\ProgramData\Wardbook\config\verifier_allowed_signers'
 interval_seconds = 900
 ```
 
+From an elevated prompt:
+
 ```powershell
-wardbook deliver C:\WardbookData\journal --config C:\WardbookConfig\local.toml --config-signers C:\WardbookConfig\allowed_signers
-wardbook service-status C:\WardbookData\journal
+$data = "$env:ProgramData\Wardbook"
+& "$env:ProgramFiles\Wardbook\venv\Scripts\python.exe" -I -B -m wardbook deliver "$data\journal" --config "$data\config\wardbook.toml" --config-signers "$data\config\allowed_signers"
+& "$env:ProgramFiles\Wardbook\venv\Scripts\python.exe" -I -B -m wardbook service-status "$data\journal"
 ```
 
 Delivery checks the signed receipt sequence, the corresponding digest in the local journal, and the previously seen acknowledgment. It compares an existing submission before accepting a retry. A completed upload means that the segment is available for independent verification. The signed segment count advances only on observing the verifier's receipt. Up to 64 segments can be staged beyond the last acknowledgment per stream. The service's heartbeat and native collectors can continue while signatures are outstanding, subject to local disk capacity.

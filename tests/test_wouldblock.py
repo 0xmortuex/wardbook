@@ -229,16 +229,16 @@ class WouldBlockTest(unittest.TestCase):
                           report["coverage"]["gaps"][1]["interval"]))
         self.assertEqual(1, report["events"])
 
-    def test_retention_is_a_gap_only_when_it_can_have_removed_part_of_the_window(self):
+    def test_the_journals_start_is_a_gap_only_inside_the_window(self):
         identity = journal.identity(self.root)
         ev = {"key": "3" * 64, "class": "protection", "action": "asr_audited", "source": "defender", "record": "1",
               "occurred": INSIDE, "fields": {"rule_id": RULE, "image": TOOL}}
         def retained(ingested):
-            state = journal.State(identity, sequence=5, segments=1, expired_segments=1, expired_sequence=5)
-            records = [[{"seq": "6", "ingested": ingested, "evidence": ev}]] if ingested else []
+            state = journal.State(identity)
+            records = [[{"seq": "1", "ingested": ingested, "evidence": ev}]] if ingested else []
             return lambda root: (state, iter(records))
-        for ingested, gaps in (("2026-11-14T00:00:00Z", []), ("2026-11-20T11:00:00Z", ["local_history_expired"]),
-                               (None, ["local_history_expired"])):
+        for ingested, gaps in (("2026-11-14T00:00:00Z", []), ("2026-11-20T11:00:00Z", ["journal_starts_in_window"]),
+                               (None, ["journal_starts_in_window"])):
             with self.subTest(ingested=ingested), patch.object(wouldblock, "segments", retained(ingested)):
                 report = self.build()
                 self.assertEqual(gaps, [g["action"] for g in report["coverage"]["gaps"]])
@@ -471,13 +471,7 @@ class WouldBlockTest(unittest.TestCase):
                          (report["status"], len(report["coverage"]["gaps"]), report["coverage"]["gaps_not_shown"],
                           report["coverage"]["gaps"][0]["action"]))
 
-    def test_retention_past_the_tip_and_the_size_cap_without_programs(self):
-        report = self.build()
-        state = journal.State(journal.identity(self.root), sequence=50, segments=3, expired_segments=3,
-                              expired_sequence=50)
-        with patch.object(wouldblock, "segments", lambda root: (state, iter([]))), \
-                self.assertRaisesRegex(Invalid, "retention has removed the journal up to and past"):
-            wouldblock.recompute(self.root, report)
+    def test_the_size_cap_without_programs(self):
         with patch.object(wouldblock, "MAX_BYTES", 100), self.assertRaisesRegex(Invalid, "even without programs"):
             self.build()
 

@@ -4,7 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 0.1 (pre-release) | Yes. This is the only version, and it is not a stable release. |
+| 0.1 | Yes. |
+| Any commit before 0.1 | No. |
 
 ## Reporting a vulnerability
 

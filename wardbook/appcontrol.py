@@ -375,7 +375,7 @@ class Entry:
 class Learner:
     """Rolling would-block summary, folded in record by record in journal order. seed once, then advance."""
 
-    def __init__(self, identity=None, expired=0, clock=time.time, system_volume=None, devices=None, devices_problem=None):
+    def __init__(self, identity=None, clock=time.time, system_volume=None, devices=None, devices_problem=None):
         """system_volume: the system drive as "C:" (snapshot.system_volume) or "\\Device\\HarddiskVolumeN", when the
         caller knows it. devices: every drive letter's device name ({"c:": "\\device\\harddiskvolume3"},
         snapshot.drive_devices), or None with devices_problem saying why it is not known. App Control writes paths in
@@ -411,7 +411,7 @@ class Learner:
         self.unrecognised = None if why is None else UNRECOGNISED.format(why=why)
         from .__main__ import malformed  # the query views' own test; imported late (the CLI may import this module)
         self.malformed, self.clock = malformed, clock
-        self.identity, self.expired, self.state = identity, expired, None
+        self.identity, self.state = identity, None
         self.entries = {}
         self.untracked = set()
         self.signatures = OrderedDict()  # activity scope -> list of signature facts, waiting for or merged into a file
@@ -428,7 +428,7 @@ class Learner:
     def seed(cls, root, clock=time.time, system_volume=None, devices=None, devices_problem=None):
         """The one full read: every retained record, folded in."""
         st = journal.inspect(root, include_events=True)
-        learner = cls(st.identity, st.expired_sequence, clock, system_volume, devices, devices_problem)
+        learner = cls(st.identity, clock, system_volume, devices, devices_problem)
         for record in st.events:
             learner.add(record)
         st.events, st.keys = [], {}
@@ -450,8 +450,6 @@ class Learner:
 
     def add(self, record):
         seq = int(record["seq"])
-        if seq <= self.expired:
-            return
         ev = record.get("evidence")
         if not isinstance(ev, dict) or self.malformed(ev):
             self.skipped["malformed_records"] += 1
@@ -947,22 +945,13 @@ def segments(root):
     """(state, generator of record lists): every retained segment in journal order, one segment in memory at a time,
     with journal.inspect's chain checks. Like Learner.advance, evidence keys are checked for duplicates within a
     segment only (journal.inspect keeps every key of the journal in memory)."""
-    st = journal.State(journal.identity(root))
-    bundles = sorted(root.glob("*.retired"))
-    if bundles:
-        from .retention import load_prefix
-        load_prefix(st, bundles, False, None)
-        st.keys = {}
+    st, parts = journal.State(journal.identity(root)), journal.parts(root)
 
     def read():
-        for part in sorted(root.glob("*.seg")):
-            if st.expired_segments and re.fullmatch(r"[0-9]{12}\.seg", part.name) and int(part.stem) <= st.expired_segments:
-                continue
+        for part in parts:
             journal.consume_segment(st, part, include_events=True)
             records, st.events, st.keys = st.events, [], {}
             yield records
-        if st.expired_segments and st.segments == st.expired_segments:
-            raise Invalid("missing live successor to the retired prefix")
     return st, read()
 
 
@@ -1038,7 +1027,7 @@ def full_report(root, now, developer_zone=None, system_volume=None, devices=None
         db.execute("CREATE TABLE out (blocked0 INTEGER, ruled INTEGER, last TEXT, path TEXT, key BLOB, row BLOB)")
         db.execute("BEGIN")
         st, parts = segments(root)
-        learner = Spill(db, st.identity, st.expired_sequence, now.timestamp, system_volume, devices, devices_problem)
+        learner = Spill(db, st.identity, now.timestamp, system_volume, devices, devices_problem)
         for records in parts:
             for record in records:
                 learner.add(record)

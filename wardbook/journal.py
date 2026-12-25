@@ -5,10 +5,8 @@ import hashlib
 import os
 from pathlib import Path
 import re
-import shutil
 import stat
 import sys
-import tempfile
 import threading
 import time
 import uuid
@@ -60,7 +58,7 @@ def init_files(root):
 # same account in the service's place: access denied in the 0o700 folder, granted in the plain one. Both were computed
 # for the service's own SID with AuthzAccessCheck. Neither has been seen in a real installation yet.
 def subfolder(path, *, exist_ok=False):
-    """Make one folder that belongs to a journal (a state folder, a staged pack), private to wardbook.
+    """Make one folder that belongs to a journal (a state folder), private to wardbook.
 
     Elsewhere than on Windows: mode 0o700, as before. On Windows: made without a mode, so it takes what a folder made
     in the journal inherits from it. Under the installer's rule, and in a journal init() made on a Python that gives
@@ -76,39 +74,6 @@ def subfolder(path, *, exist_ok=False):
         path.mkdir(exist_ok=exist_ok)
     else:
         path.mkdir(mode=0o700, exist_ok=exist_ok)
-
-
-@contextmanager
-def workspace(root, prefix):
-    """A temporary folder in a journal for what is then renamed into the journal (a retired pack, restored segments):
-    a rename keeps the access list an object was made with. Yields its name, as tempfile.TemporaryDirectory does, and
-    removes it with what is left in it. A failed removal is never silent: it is raised, or, when the block raised,
-    attached to the block's exception as a note, and the block's exception propagates.
-
-    Elsewhere than on Windows it is tempfile.TemporaryDirectory, as before. On Windows tempfile makes its folders with
-    mode 0o700 (above), so the folder is made here, without a mode: what is made in it carries the journal's list.
-    A workspace that is gone when it is removed is a failed removal here (FileNotFoundError), where TemporaryDirectory
-    says nothing: no caller removes or renames the workspace itself, only what is in it, so something else did."""
-    if os.name != "nt":
-        with tempfile.TemporaryDirectory(prefix=prefix, dir=root) as name:
-            yield name
-        return
-    path = Path(root) / (prefix + new_id())
-    path.mkdir()
-    failure = None
-    try:
-        yield str(path)
-    except BaseException as error:
-        failure = error
-        raise
-    finally:
-        # The block's exception stays the one that propagates; a removal failure is attached to it, never lost.
-        try:
-            shutil.rmtree(path)
-        except Exception as cleanup:
-            if failure is None:
-                raise
-            failure.add_note(f"removal of the workspace {path} also failed: {cleanup!r}")
 
 
 def _lock(handle, acquire):
@@ -182,8 +147,6 @@ class State:
     keys: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
     prefix: dict = field(default_factory=dict)
-    expired_segments: int = 0
-    expired_sequence: int = 0
 
 
 def identity(root):
@@ -210,7 +173,7 @@ def evidence_hash(event):
     return sha(canonical(value))
 
 
-def consume_segment(st, part, *, include_events=False, checkpoint=None, visit=None):
+def consume_segment(st, part, *, include_events=False, checkpoint=None):
     st.segments += 1
     if part.name != f"{st.segments:012}.seg" or not regular(part):
         raise Invalid("missing or unexpected segment")
@@ -247,27 +210,51 @@ def consume_segment(st, part, *, include_events=False, checkpoint=None, visit=No
                     st.events.append(rec)
             else:
                 raise Invalid("invalid frame kind")
-            if visit is not None:
-                visit(rec, prev, data, digest)
     if not sealed:
         raise Invalid("unsealed committed segment; preserve evidence")
 
 
+def refuse_expired(names):
+    """Development versions before 0.1 could replace old segments with a signed summary, NNNNNNNNNNNN.retired. A review
+    forged such summaries, so the feature was removed: a journal that holds one is refused, never read around it."""
+    for name in sorted(names):
+        if fold(name).endswith(".retired"):
+            raise Invalid(f"{ascii(name)} stands in for deleted journal records; this version does not accept that. "
+                          "Nothing was changed. Use the complete copy of the journal")
+
+
+def parts(root):
+    """The segment files of a journal, in order."""
+    refuse_expired(p.name for p in root.glob("*.retired"))
+    return sorted(root.glob("*.seg"))
+
+
 def inspect(root, *, include_events=False, checkpoint=None, successor=None, consumer=None):
     """Verify the whole journal and return its State. With include_events the records are in State.events, or, with
-    consumer, are handed over one verified segment at a time and not kept. consumer(state) is called once per attempt,
-    after the identity and the retired prefix are verified, and returns the function that takes each record: it must
-    start from nothing each time. What it gathered is valid only if this returns: an exception means the chain did
-    not verify."""
-    # A retention transaction publishes its signed index before unlinking hot copies.
-    # If it publishes during enumeration, retry against the new layout.
-    for attempt in range(3):
-        bundles = sorted(root.glob("*.retired"))
-        try:
-            return _inspect(root, bundles, include_events, checkpoint, successor, consumer)
-        except (FileNotFoundError, Invalid):
-            if attempt == 2 or bundles == sorted(root.glob("*.retired")):
-                raise
+    consumer, are handed over one verified segment at a time and not kept. consumer(state) is called once, after the
+    identity is verified, and returns the function that takes each record. What it gathered is valid only if this
+    returns: an exception means the chain did not verify."""
+    st = State(identity(root))
+    take = consumer(st) if consumer else None
+
+    def deliver():
+        if take:
+            records, st.events = st.events, []
+            for record in records:
+                take(record)
+    for part in parts(root):
+        consume_segment(st, part, include_events=include_events, checkpoint=checkpoint)
+        deliver()
+    if successor is not None:
+        consume_segment(st, successor, include_events=include_events, checkpoint=checkpoint)
+        deliver()
+    if checkpoint is not None:
+        if any(checkpoint.get(k) != st.identity[k] for k in ("installation", "stream")):
+            raise Invalid("checkpoint belongs to another stream")
+        seq = str(checkpoint.get("sequence", ""))
+        if not re.fullmatch(r"[1-9][0-9]{0,19}", seq) or st.prefix.get(int(seq)) != checkpoint.get("digest") or not checkpoint.get("digest"):
+            raise Invalid("trusted checkpoint absent or inconsistent")
+    return st
 
 
 def newest(root, match):
@@ -285,43 +272,6 @@ def newest(root, match):
         return take
     inspect(root, include_events=True, consumer=consumer)
     return found
-
-
-def expired(st, name):
-    """Whether a segment name lies in the retired prefix (a hot copy retention has not removed yet)."""
-    return bool(st.expired_segments and re.fullmatch(r"[0-9]{12}\.seg", name) and int(name[:12]) <= st.expired_segments)
-
-
-def _inspect(root, bundles, include_events, checkpoint, successor, consumer):
-    st = State(identity(root))
-    if bundles:
-        from .retention import load_prefix
-        load_prefix(st, bundles, include_events, checkpoint)
-    take = consumer(st) if consumer else None
-
-    def deliver():
-        if take:
-            records, st.events = st.events, []
-            for record in records:
-                take(record)
-    deliver()  # shortcut: the operational rows of a retired prefix are held at once; stream read_index if they grow
-    for part in sorted(root.glob("*.seg")):
-        if expired(st, part.name):
-            continue
-        consume_segment(st, part, include_events=include_events, checkpoint=checkpoint)
-        deliver()
-    if st.expired_segments and st.segments == st.expired_segments:
-        raise Invalid("missing live successor to the retired prefix")
-    if successor is not None:
-        consume_segment(st, successor, include_events=include_events, checkpoint=checkpoint)
-        deliver()
-    if checkpoint is not None:
-        if any(checkpoint.get(k) != st.identity[k] for k in ("installation", "stream")):
-            raise Invalid("checkpoint belongs to another stream")
-        seq = str(checkpoint.get("sequence", ""))
-        if not re.fullmatch(r"[1-9][0-9]{0,19}", seq) or st.prefix.get(int(seq)) != checkpoint.get("digest") or not checkpoint.get("digest"):
-            raise Invalid("trusted checkpoint absent or inconsistent")
-    return st
 
 
 def commit(root, state, events):
@@ -489,30 +439,18 @@ def seen(info):
 
 
 def listing(root):
-    """{name: what the listing says of it} for the segments, retired packs, pending and orphan files of a journal."""
+    """{name: what the listing says of it} for the segments, pending and orphan files of a journal, and for the
+    summaries refuse_expired refuses."""
     with os.scandir(root) as entries:
         return {e.name: seen(e.stat(follow_symlinks=False)) for e in entries
                 if fold(e.name).endswith((".seg", ".retired", ".pending", ".orphan"))}
-
-
-def packs(root, names):
-    """{retired pack: what the listing says of each file in it}."""
-    found = {}
-    for name in names:
-        if fold(name).endswith(".retired"):
-            found[name] = names[name][:2]
-            if found[name] == (stat.S_IFDIR, 0):
-                with os.scandir(root / name) as entries:
-                    found[name] = {e.name: seen(e.stat(follow_symlinks=False)) for e in entries}
-    return found
 
 
 @dataclass
 class View:
     """A verified State and the folder it was read from."""
     state: State
-    files: dict  # live segment -> seen()
-    packs: dict
+    files: dict  # segment -> seen()
 
 
 class Held:
@@ -528,20 +466,19 @@ def current(root, view):
     """(View of the folder as it is now, its listing): the given one plus the segments other processes added, when the
     folder still holds what it was read from; otherwise from a full read. view is used up."""
     names = listing(root)  # Before any read: a change made during the read then shows as a difference next time.
-    live = lambda st: {n: s for n, s in names.items() if fold(n).endswith(".seg") and not expired(st, n)}  # noqa: E731
-    held = packs(root, names)
+    refuse_expired(names)
+    files = {n: s for n, s in names.items() if fold(n).endswith(".seg")}
     if view is not None:
-        st, files = view.state, live(view.state)
+        st = view.state
         try:
-            if (identity(root) == st.identity and held == view.packs
+            if (identity(root) == st.identity
                     and all(files.get(name) == info for name, info in view.files.items())):
                 for name in sorted(files.keys() - view.files.keys()):
                     consume_segment(st, root / name)
-                return View(st, files, held), names
+                return View(st, files), names
         except (OSError, Invalid):
             pass  # The full read decides, and raises what it finds.
-    st = inspect(root)
-    return View(st, live(st), held), names
+    return View(inspect(root), files), names
 
 
 def append(root, events, *, completed_key=None, wait=QUEUE_SECONDS):

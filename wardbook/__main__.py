@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 from subprocess import SubprocessError, TimeoutExpired
 
-from . import config, control, journal, posture, retention, windows_controls
+from . import config, control, journal, posture, windows_controls
 from .anchor import anchor
 from .codec import Invalid, canonical, parse, timestamp, utc_now
 from .correlation import ProcessIndex
@@ -82,22 +82,6 @@ def cli():
                                                           "listing says how many pages there are")
     back.add_argument("--yes", action="store_true", help="restore the entry named by --item; without it, show what "
                                                          "would be restored")
-    prepare = cmds.add_parser("retention-prepare", help="prepare an unsigned expiry manifest on the independent verifier")
-    prepare.add_argument("vault", type=Path)
-    prepare.add_argument("output", type=Path)
-    prepare.add_argument("--first", type=int, required=True)
-    prepare.add_argument("--limit", type=int, default=64)
-    prepare.add_argument("--days", type=int, default=30)
-    prepare.add_argument("--checkpoint-signers", required=True, type=Path)
-    for action in ("retention-apply", "retention-restore", "retention-reindex"):
-        command = cmds.add_parser(action)
-        command.add_argument("journal", type=Path)
-        command.add_argument("--approve", required=True, help="SHA-256 of the signed retention manifest")
-        if action == "retention-apply":
-            command.add_argument("package", type=Path)
-        else:
-            command.add_argument("vault", type=Path)
-            command.add_argument("--first", required=True, type=int)
     cmds.add_parser("posture-state", help="read native posture settings for this OS")
     baseline_check = cmds.add_parser("check-posture")
     baseline_check.add_argument("journal", type=Path)
@@ -239,7 +223,7 @@ def cli():
             c.add_argument("view", choices=("all", "downloads", "installs", "software_changes", "installer_failures",
                                             "executions", "outbound", "files", "integrity", "jobs", "advisories", "malware",
                                             "controls", "posture", "protection", "application_control", "scripts",
-                                            "retention", "gaps", "detections", "alerts"))
+                                            "gaps", "detections", "alerts"))
             c.add_argument("--since", type=timestamp)
             c.add_argument("--until", type=timestamp)
             c.add_argument("--pid", type=int)
@@ -292,11 +276,6 @@ def query(args, state):
         raise Invalid("start is later than end")
     results, gaps = [], []
     rows = state.events
-    if state.expired_sequence:
-        rows = [record for record in rows if int(record["seq"]) > state.expired_sequence]
-        gaps.append({"source": "retention", "action": "local_history_expired", "record": None, "interval": [None, None],
-                     "from_seq": "1", "through_seq": str(state.expired_sequence),
-                     "reason": "original event details are available from the independent archive"})
     problems = [malformed(record["evidence"]) for record in rows]
     processes = ProcessIndex([r for r, p in zip(rows, problems) if p is None])
     for record, problem in zip(rows, problems):
@@ -503,12 +482,6 @@ def run(args):
         # The trusted folder comes only from the verified signed configuration, never from the command line.
         cfg = config.load(args.config, args.config_signers, verifier=control.verifier())
         return restore(args.journal, cfg, args.item, args.yes, args.page)
-    if cmd == "retention-prepare":
-        return retention.prepare(args)
-    if cmd == "retention-apply":
-        return retention.apply(args)
-    if cmd in {"retention-restore", "retention-reindex"}:
-        return retention.recover(args)
     if cmd == "posture-state":
         import platform
         profile = platform.system().lower()
@@ -651,7 +624,6 @@ def run(args):
                 os.fsync(out.fileno())
         return candidate
     return {**tip, "events": len(state.keys), "segments": state.segments,
-            "expired_segments": state.expired_segments, "expired_through_sequence": str(state.expired_sequence),
             "pending": len(list(args.journal.glob("*.pending"))),
             "assurance": "signed prefix verified" if receipt else "local chain only",
             "verified_prefix": receipt.get("sequence") if receipt else None,

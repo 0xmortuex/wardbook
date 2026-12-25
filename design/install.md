@@ -1,19 +1,43 @@
 # Installing wardbook on Windows
 
-Two scripts in `deploy\windows`, run from an elevated **Windows PowerShell 5.1** (64-bit). Each prints every change before making it. `-WhatIf` runs every check for real and changes nothing; every refusal is decided in the checks phase, identically with and without `-WhatIf`. The release folder is an extracted source distribution, which carries the files listed in `MANIFEST.in`, or a copy of this repository. Copy it to an administrator-only folder first, for example a new folder under `%ProgramFiles%` (copy, do not move). The installer refuses a release folder that a normal user could change, or whose parents one could change, and prints the commands to copy it.
+Two scripts in `deploy\windows`, run from an elevated **Windows PowerShell 5.1** (64-bit). Each prints every change before making it. `-WhatIf` runs every check for real and changes nothing; every refusal is decided in the checks phase, identically with and without `-WhatIf`. The installer refuses a release folder that a normal user could change, or whose parents one could change, and prints the commands to copy it.
+
+## Get the release
+
+1. From the release page, download the attached file `wardbook-0.1.0.tar.gz`. Do not take GitHub's own "Source code (tar.gz)": it can have the same name, but it is another file.
+2. In an elevated Windows PowerShell, in the folder of the download, copy the file to a new administrator-only folder and read its hash:
+
+   ```powershell
+   $folder = "$env:ProgramFiles\WardbookRelease"
+   New-Item -ItemType Directory $folder
+   Copy-Item .\wardbook-0.1.0.tar.gz $folder
+   (Get-FileHash "$folder\wardbook-0.1.0.tar.gz" -Algorithm SHA256).Hash
+   ```
+
+3. Compare the hash with the one in the release notes. Stop if it differs.
+4. Unpack it there:
+
+   ```powershell
+   & "$env:SystemRoot\System32\tar.exe" -xf "$folder\wardbook-0.1.0.tar.gz" -C $folder
+   $release = "$folder\wardbook-0.1.0"
+   ```
+
+Set `$release` again in every new console. Do not use `%ProgramFiles%\Wardbook`: the installer creates that folder itself. A copy of this repository in an administrator-only folder also works as `$release`.
+
+The download holds neither these guides nor the example configuration. Where the installer names a file under `design\`, read it on the project page, and take `wardbook.toml` from there too (same version tag).
 
 ## Order: test VM first
 
-1. In the VM, install Python 3.11+ (64-bit, for all users, under `C:\Program Files`). Turn on System Protection. Take a VM snapshot.
+1. In the VM, install a fresh 64-bit Python 3.12 or 3.13 for all users, under `C:\Program Files`. The installer refuses a Python that has the `setuptools` package ("contains an import line"). Python 3.11 comes with it; remove it first, in an elevated console: `& 'C:\Program Files\Python311\python.exe' -I -m pip uninstall setuptools` (`-I` keeps Python from loading files from the current folder). Turn on System Protection. Take a VM snapshot.
 2. `Checkpoint-Computer -Description 'Before wardbook install'`, then `Get-ComputerRestorePoint` gives the sequence number `N`.
 3. `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release\deploy\windows\Install-Wardbook.ps1" -Source $release -Python 'C:\Program Files\Python313\python.exe' -WhatIf`
 4. Run the same command again without `-WhatIf` and with `-RestorePointSequence N`.
-5. Make the configuration, its signature and the signers file (below), then register: run the `Manage-WardbookService.ps1` command the installer printed, with `-WhatIf` first. Or rerun the installer with `-Upgrade -RestorePointSequence N -Start`.
-6. Test the undo: `...\Uninstall-Wardbook.ps1 -WhatIf`, then with `-RestorePointSequence N`. Check that the journal and configuration are still there, then that the code, service, shortcut and panel folder are gone. Run a fresh install again: it must keep the journal and configuration and say so. Restore the snapshot and repeat with `-RemoveData`.
+5. Make the configuration, its signature and the signers file ([below](#the-key-the-signers-file-and-the-signature)) and copy the three files into `%ProgramData%\Wardbook\config`. Then run the command of step 3 again with `-Upgrade` added, and after it the command of step 4 with `-Upgrade` and `-Start` added. The installer registers the service, adds it to the group Event Log Readers, sets its start type to Automatic and starts it. After the first start it can take about two minutes until the panel shows data. To open it, press **Win+R**, paste `%ProgramFiles%\Wardbook\scripts\Open-WardbookPanel.cmd` and press Enter; the path does not work like this in a PowerShell window. Do not register with `Manage-WardbookService.ps1` by hand: that leaves out the group and the start type.
+6. Test the undo: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release\deploy\windows\Uninstall-Wardbook.ps1" -WhatIf`, then the same command with `-RestorePointSequence N` instead of `-WhatIf`. Do not start it from a console that is inside `%ProgramFiles%\Wardbook`: Windows cannot delete a folder that is in use, and the uninstall then stops half-way. Check that the journal and configuration are still there, then that the code, service, shortcut and panel folder are gone. Run a fresh install again: it must keep the journal and configuration and say so. Restore the snapshot and repeat with `-RemoveData`.
 
 ## Then the real PC
 
-Repeat steps 2 to 5 with the same release, after it has passed in the VM. Make a new restore point for each run. Keep the release folder, because the uninstaller in it, or the copy under `%ProgramFiles%\Wardbook\scripts`, is the undo.
+After the release has passed in the VM, install Python and turn on System Protection on the real PC as in step 1, then repeat steps 2 to 5 with the same release. Make a new restore point for each run. By default Windows makes at most one restore point per 24 hours with this command. If the second one is not created, use the number of the newest point that `Get-ComputerRestorePoint` lists; the installer accepts it. Keep the release folder, because the uninstaller in it, or the copy under `%ProgramFiles%\Wardbook\scripts`, is the undo.
 
 ## Before anything changes
 
@@ -38,7 +62,7 @@ Repeat steps 2 to 5 with the same release, after it has passed in the VM. Make a
 
 The launcher is not put in the panel folder. The service may create files of any name there (it must, to write `snapshot.js`), so the owner is never sent to that folder to choose a file to run. The installed launcher is generated from `panel\app\Open-WardbookPanel.cmd`: three exact lines are replaced so that it opens `panel.html` in the panel folder by the absolute path fixed at install time. A panel folder path containing `%` or a non-ASCII character is refused. The release copy is unchanged and, in a development tree, still opens the page next to itself.
 
-Each folder is created with its access list already set, then read back and compared before it is recorded. A folder that is not the one just created is neither used nor recorded. The code is a `--without-pip` virtual environment (no `.pth` files) holding the package's `.py` files, no bytecode; the service runs `python -I -B`. The service's entries are written by SID through .NET, which needs no name lookup and so works before the service is registered (`icacls` does not: see `resident-service.md`). The service is registered only when `wardbook.toml`, `wardbook.toml.sig` and `allowed_signers` are all present, and started only with `-Start`.
+Each folder is created with its access list already set, then read back and compared before it is recorded. A folder that is not the one just created is neither used nor recorded. The code is a `--without-pip` virtual environment (no `.pth` files) holding the package's `.py` files, no bytecode; the service runs `python -I -B`. The service's entries are written by SID through .NET, which needs no name lookup and so works before the service is registered (`icacls` does not: see `resident-service.md`). The service is registered only when `wardbook.toml`, `wardbook.toml.sig` and `allowed_signers` are all present. The installer then adds `NT SERVICE\WardbookAudit` to the Windows group Event Log Readers, because the service cannot read the Security log without it, and sets the start type to Automatic. From then on Windows starts the service at every restart; `-Start` also starts it at once.
 
 ## The notifier's sign-in task
 
@@ -58,15 +82,35 @@ Limit: with User Account Control off, or for the built-in Administrator account,
 
 ## Undo
 
-`Uninstall-Wardbook.ps1` follows `install-record.json`: it removes the notifier's sign-in task, the service (through `Manage-WardbookService.ps1`), the shortcut, the panel folder and the code. It keeps the journal, configuration and signers, and prints where they are; a later fresh install checks and keeps them. `-RemoveData` removes them after you type the journal path. It refuses unrecorded files, unknown files in those folders, and links. After a failed install, the printed command undoes what the record lists.
+`Uninstall-Wardbook.ps1` follows `install-record.json`: it removes the notifier's sign-in task, the service (through `Manage-WardbookService.ps1`), the shortcut, the panel folder and the code. It also removes the service from Event Log Readers if the installer added it. It keeps the journal, configuration and signers, and prints where they are; a later fresh install checks and keeps them. `-RemoveData` removes them after you type the journal path; it must be given in the uninstall itself. It refuses unrecorded files, unknown files in those folders, and links. After a failed install, the printed command undoes what the record lists.
+
+It does not undo Windows settings applied with `control-apply`, including the Defender exclusion `mp-trusted-folder`. Roll each one back with `control-rollback` before you uninstall, because the uninstall removes the program that does it. The folders `WardbookControlLedger` and `WardbookControlSummary` under `%ProgramFiles%` stay too.
 
 ## Upgrade
+
+1. Check and unpack the new version as in "Get the release", in its own folder, and set `$release` to it.
+2. `Stop-Service WardbookAudit`. The PC is not recorded while the service is stopped.
+3. `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release\deploy\windows\Install-Wardbook.ps1" -Source $release -Python 'C:\Program Files\Python313\python.exe' -Upgrade -WhatIf`
+4. The same command, still with `-Upgrade`, without `-WhatIf` and with `-RestorePointSequence N -Start`. Without `-Start` the service stays stopped until the next restart of Windows.
 
 `-Upgrade`, with the service stopped, builds a new environment beside the old one, swaps them, and replaces the scripts, panel files and shortcut. All three environment paths are recorded before anything moves. If the swap fails after the first move, the old environment is moved back. If that fails too, the output lists what exists and gives the `Rename-Item` commands to restore it. The next `-Upgrade` recognises `venv.staging` and `venv.previous`, checks that they are recorded, link-free and administrator-only, and then removes or restores them. It never replaces or deletes the journal, configuration, signature, signers, folder permissions or service registration. Registration (`Manage-WardbookService.ps1 -Action Register`) runs every permission check even when the service is already registered.
 
 ## Not automated, on purpose
 
 The configuration, its signing and the keys belong to the owner (`resident-service.md`, `windows-controls.md`). A script that wrote or signed them would let whoever runs it choose what the service trusts. Copy (do not move) the three files into `config` from an elevated prompt. Keep private keys off the PC.
+
+### The key, the signers file and the signature
+
+Make the key on another computer, or on an NTFS-formatted removable drive that you unplug afterwards. FAT32 and exFAT drives have no file permissions, and `ssh-keygen` can refuse a key stored there. In Windows PowerShell, in the folder that holds `wardbook.toml` ([how to write it](resident-service.md#signed-selection)):
+
+```powershell
+ssh-keygen -t ed25519 -f wardbook-owner
+$pub = ((Get-Content wardbook-owner.pub) -split ' ')[0..1] -join ' '
+Set-Content -Encoding ascii allowed_signers ('wardbook-owner namespaces="wardbook-config-v1,wardbook-control-v1,wardbook-control-evidence-v1,wardbook-control-receipt-v1" ' + $pub)
+ssh-keygen -Y sign -f wardbook-owner -n wardbook-config-v1 wardbook.toml
+```
+
+Set a passphrase when the first command asks for one. The last command writes `wardbook.toml.sig`; delete the old signature and sign again after every change to `wardbook.toml`. Never store the private key `wardbook-owner` on the PC's own drive.
 
 ## UNVERIFIED (not confirmed in Microsoft documentation)
 
@@ -84,8 +128,8 @@ The configuration, its signing and the keys belong to the owner (`resident-servi
 - The uninstaller can delete its own copy while running.
 - Importing modules with `$WhatIfPreference = $false` in a child scope keeps them loaded and silences "Set Alias".
 - Setting `$env:PSModulePath` inside the running script governs later module discovery in that session (the modules are also imported by full path, so the cmdlets used come from the system folders either way).
-- Replacing `snapshot.js` (`os.replace`) needs only create-files on the folder and delete on the two files, not delete-child. This was tested unelevated with an ordinary account holding the panel entries; not yet run as the service.
+- Replacing `snapshot.js` (`os.replace`) needs only create-files on the folder and delete on the two files, not delete-child. Seen working on the test machines, also as the service.
 - The `venv` step and journal initialization need no environment variable beyond `SystemRoot`, `windir`, `SystemDrive`, `ComSpec` and `PATH` (the `venv` step was tested unelevated with that environment).
 - `python -I -S -B -m venv` makes a working environment (reported working by the reviewer; the environment it makes is checked afterwards either way).
-- `[project] license = "Apache-2.0"` and `[project] license-files` need setuptools 77 or newer, so that is the declared minimum. Not confirmed with a real build here (setuptools is not installed).
+- `[project] license = "Apache-2.0"` and `[project] license-files` need setuptools 77 or newer, so that is the declared minimum. The 0.1.0 package was built that way.
 - `CreateDirectory(path, security)` returns without error when the folder already exists, which is why every new folder is read back before it is recorded.

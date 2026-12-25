@@ -547,7 +547,6 @@ def trusted_subject(before, after, cfg=None):
 AUDIT_DAYS = 14  # [controls] audit_days when the signed configuration names none
 REPORT_AGE = timedelta(minutes=10)  # a plan's report is at most this much older than the plan
 NEW_PLAN = "; make a new plan"
-EXPIRED = "the journal no longer holds the whole audit window" + NEW_PLAN
 UNCOMPARED = ("exclusion_count", "exclusion_count_warning")  # read at planning, no journal content: not built again
 REPORT_KEYS = {"type", "control", "mode", "weaker_mode", "created", "window", "journal_tip", "coverage", "status",
                "counted", "events", "programs", "programs_not_shown", "all_sha256", "apart", "inputs", "notes", "unicode"}
@@ -892,16 +891,10 @@ def report_rechecked(args, cfg, plan, report, rows):
     try:
         again = report_built(root, cfg, item, mode, weaker, entry, report["created"], report["journal_tip"])
     except Invalid as exc:
-        if "retention has removed the journal" in str(exc):  # wouldblock.compute: retention reached past the tip
-            raise Invalid(EXPIRED) from exc
         raise Invalid("the would-block report could not be built again from the journal (" + str(exc) + "); nothing "
                       "was changed") from exc
     signed = {k: v for k, v in report.items() if k not in UNCOMPARED}
     if again != signed:
-        def expired(made):
-            return any(g.get("action") == "local_history_expired" for g in made["coverage"]["gaps"])
-        if expired(again) and not expired(signed):
-            raise Invalid(EXPIRED)
         raise Invalid("the report built again from the journal differs from the signed one (in "
                       + ", ".join(sorted(k for k in REPORT_KEYS if again.get(k) != signed.get(k))) + ")" + NEW_PLAN)
 

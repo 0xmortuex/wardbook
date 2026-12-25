@@ -1,5 +1,5 @@
 {
-  "commit_time_utc": "2026-12-22T15:44:39Z",
+  "commit_time_utc": "2026-12-25T13:56:48Z",
   "files": [
     {
       "bytes": 88,
@@ -17,6 +17,11 @@
       "sha256": "8b7b37edfdacc69de60ba290d7490b3212e8cd9f69ef17c8aea8b0b5ff175571"
     },
     {
+      "bytes": 850,
+      "path": "CHANGELOG.md",
+      "sha256": "9108bf5c45ddf988bc9b26585a5b1676d2f3daededd7f1b524bbd21fe4292528"
+    },
+    {
       "bytes": 1845,
       "path": "CONTRIBUTING.md",
       "sha256": "cbb232d1799cc81b9f04c35d94f03cc8cb812bfedfc6fade4212db84b812ab6e"
@@ -27,9 +32,9 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     {
-      "bytes": 8896,
+      "bytes": 10586,
       "path": "LIMITS.md",
-      "sha256": "b41806f5864a636a81cc88a2861975c51771c2547fd6e8404a35ad7ba1adfc5d"
+      "sha256": "3296f19a63003e63ce2ab2ec3c4acb4ebbff2693d7742a354f8f29b1bdc07ed1"
     },
     {
       "bytes": 1596,
@@ -42,14 +47,14 @@
       "sha256": "0f34270eaa3ed394b834424590a7084c053dac76c7ee84b2e1024463c47e4403"
     },
     {
-      "bytes": 15890,
+      "bytes": 20178,
       "path": "README.md",
-      "sha256": "01894665c195fce0ff7ea33c08c522f12371076e592ee6ee2407f784a5cb62c2"
+      "sha256": "72e3af46bfcfd7b0901d01a394dffef91921c888f4994c6e267b4fc4afbc1d7f"
     },
     {
-      "bytes": 2115,
+      "bytes": 2075,
       "path": "SECURITY.md",
-      "sha256": "4de814672bfa49720dd4e91402bd792daf2e32ed62ddfad87863f4897178e08f"
+      "sha256": "3fa3a9f1a563f2b59aaa8b02ef521a4decc5f6038111c5e22a3df835c3d649b3"
     },
     {
       "bytes": 1526,
@@ -57,9 +62,9 @@
       "sha256": "dfc8338af492fcec7f2dce230200ca27c8211e289fb43cc1de970e32900b2ca5"
     },
     {
-      "bytes": 7903,
+      "bytes": 8185,
       "path": "THREAT-MODEL.md",
-      "sha256": "9a8f99212ffa0b387bdf61c38855c2e34a71f1eef89efa492b30f9cc5ce966d1"
+      "sha256": "130fa2ecb07c5f12494e8c21685a0ae4d1b18a6d93e582028e0eb24c4c1fcc13"
     },
     {
       "bytes": 6852,
@@ -92,14 +97,14 @@
       "sha256": "40aaed28903abcefc0bc265d0117e29657f77267401e25cde3c273956b3f02ae"
     },
     {
-      "bytes": 23904,
+      "bytes": 24000,
       "path": "design/app-control-audit.md",
-      "sha256": "d4a90ee8c26e88d00e03e1029fe5c33ef7366aa58f541aa16b29cd05d9a03286"
+      "sha256": "a31a2b62ac6b65caa831d1a6ee7736ef7111810bc9f63aeee1732f4b25918aeb"
     },
     {
-      "bytes": 5619,
+      "bytes": 5803,
       "path": "design/checkpoint-delivery.md",
-      "sha256": "454a23bf8fd520ab618922e2968c3f2396c7d0856959289543c4ba114d6101c1"
+      "sha256": "bd3de545cae44223ed0635449cff4fad521ed889d9bbbf2c07b5fba50b014920"
     },
     {
       "bytes": 29930,
@@ -107,24 +112,24 @@
       "sha256": "cbbd2ac872ee30c8d1383eff8441ab58924827828c3a5149624d5be4355cfc1b"
     },
     {
-      "bytes": 11069,
+      "bytes": 11239,
       "path": "design/control-and-dependencies.md",
-      "sha256": "33b7a7748b9c0453fded5012006223450e5ac0ece6865a0f4473c74bbc6ee7cd"
+      "sha256": "b851935decf198418335c80699967d269eb1e8fbf6082f27dc724971688707e2"
     },
     {
-      "bytes": 10262,
+      "bytes": 10459,
       "path": "design/events-and-audit.md",
-      "sha256": "41fe32d3135b8391ef0523139ad7530f6b2f9cc194e78fcb72c7da29c61b35ff"
+      "sha256": "08384ae683045329c7bb314e90cd6b0e85b9067160771de422a7ce5a43e720d9"
     },
     {
-      "bytes": 13820,
+      "bytes": 18428,
       "path": "design/install.md",
-      "sha256": "a2c9ca715c41bd1b3d95f38b2663df518eabd6bd3587c17bd16a6e4eca116d79"
+      "sha256": "38073dad094edc2305c15949d2ddbd005c641785b5738b2c32e5e73e97068772"
     },
     {
-      "bytes": 7894,
+      "bytes": 8064,
       "path": "design/phase-2-design.md",
-      "sha256": "692e04f68db1367c9ae53044e9e4aa11063c61bbe8df49e9a1cb7ed213c4f1d8"
+      "sha256": "a012ddcfcbcd2c50ec6b2671b917af5cbf63cb9c4d34c09cd41eab89223539d6"
     },
     {
       "bytes": 3140,
@@ -132,29 +137,24 @@
       "sha256": "c24aba21494ee15c7db914e07df037a991232c33535c84465c08ab899b8d01cf"
     },
     {
-      "bytes": 26025,
+      "bytes": 28169,
       "path": "design/resident-service.md",
-      "sha256": "a5b347ac9b63a26cffeb30864d95756c95654fe011d1ce5351d4b19bf7527ea7"
+      "sha256": "edf25ef18d6539ede8e5187b86557a53a937ad14669d7a97ef6285c6912e7da7"
     },
     {
-      "bytes": 6826,
-      "path": "design/retention.md",
-      "sha256": "5856dd0838da62f98609b639e5c36b5f55ff067eb46e42701b659b317d325222"
-    },
-    {
-      "bytes": 10844,
+      "bytes": 11448,
       "path": "design/scheduled-workers.md",
-      "sha256": "76e47089777db79dbc106ef6bdf6bfa8cb3a1e08c5ef14c6901c9285018f1622"
+      "sha256": "de20aaa4b0997bb76192b2ab3fdeae0ff4aa217bb4495acbd45d46c08957ec9e"
     },
     {
-      "bytes": 9018,
+      "bytes": 9188,
       "path": "design/verification.md",
-      "sha256": "ddc1941f10818653565f9b8bfab1fb9639873520437164435c1b31ae6d54f554"
+      "sha256": "df501e880bc2167624a919ea5afb71eb5b26f86ed413810ccf4599372a22f8af"
     },
     {
-      "bytes": 84154,
+      "bytes": 85517,
       "path": "design/windows-controls.md",
-      "sha256": "930d440203deedec7675fe26ebd99d8494ce183448cc9e12b682f1bf794dbcc6"
+      "sha256": "f6179c8b2b71d77f2968524c59a9e27330e63549e75d1e37737d93e7f004a103"
     },
     {
       "bytes": 183,
@@ -177,9 +177,9 @@
       "sha256": "b4da88842da52cf6ce1b49b927cb0572ae71b30c0265c2f0320750b3cf209538"
     },
     {
-      "bytes": 84397,
+      "bytes": 84323,
       "path": "panel/SNAPSHOT.md",
-      "sha256": "527d3339ec658634a338f152c7552251b50d43f3a1f0788c014a3c9ab7716417"
+      "sha256": "08139b53abcd971625502cca52357e758cd6b5b0957ca2cc8d55cbd63b030f62"
     },
     {
       "bytes": 1263,
@@ -187,9 +187,9 @@
       "sha256": "565d7850a4b873e36fe92503ad8fbfb8aab201b4b408e092c7ae1d15da4e42c5"
     },
     {
-      "bytes": 397551,
+      "bytes": 397477,
       "path": "panel/app/panel.html",
-      "sha256": "4e5a894fc91b05012d0130f26aaee65911a0b0c0643da0087dd49aa0197828f4"
+      "sha256": "9c2cf32a60de96aa37b42be69a53375aec3fae22d806f9016ed6d58b5b5617a0"
     },
     {
       "bytes": 37029,
@@ -212,9 +212,9 @@
       "sha256": "d26c63d6e7f7fa6b988ea562d9275ece823c7935d768cc60498a1f987f5ac9ba"
     },
     {
-      "bytes": 65009,
+      "bytes": 64935,
       "path": "panel/snapshot.schema.json",
-      "sha256": "a90123645dfdf6fd615d006eae4041ed9413d7aea1c9dc19056884d1f7787fb8"
+      "sha256": "da44137538f11309d94792bcd392863e2144e7d736b61f64edf3e6bd18d9c18f"
     },
     {
       "bytes": 2928,
@@ -237,14 +237,14 @@
       "sha256": "ca5e59db602368d95fa8a3a14acdec2bae8c80edc89da2eb77efb80d894af311"
     },
     {
-      "bytes": 175038,
+      "bytes": 174982,
       "path": "tests/test_alerts.py",
-      "sha256": "e0676185324f3be3a360e15779fd91d3dd33f4ee29181bfc93571b0368a23407"
+      "sha256": "f0e028ef8c3fbb96dec54bf161a121faf53876227b1b5e78a72d518d6a6052c9"
     },
     {
-      "bytes": 74589,
+      "bytes": 74563,
       "path": "tests/test_appcontrol.py",
-      "sha256": "aa42dbf30b18b51ee26348d718584121c0bb4364a57ef8073f67e33cad116838"
+      "sha256": "1e4ae8b5696eb3c47b5467a8856e6bf92e3d1137b21766d18a73d8c817de30f2"
     },
     {
       "bytes": 26920,
@@ -252,9 +252,9 @@
       "sha256": "98054f02eb7ea61c22ceac72d11bf8e0b7cd13e97a11a5a4d09bad8464f143c8"
     },
     {
-      "bytes": 430075,
+      "bytes": 428844,
       "path": "tests/test_controls.py",
-      "sha256": "154285322461cc65693154d1ad0c66a4f5d1690e7e01222e8fd2a896483dd4cb"
+      "sha256": "de4e510cf949c0454f2ac9c59a368451f11f67088167dad4a397e9ecda55d99a"
     },
     {
       "bytes": 2455,
@@ -292,14 +292,14 @@
       "sha256": "9d4e5d214f46cc4e8c9449d80241032f4b759eb4cfca15283981a9dee3919654"
     },
     {
-      "bytes": 15376,
+      "bytes": 15432,
       "path": "tests/test_journal_append.py",
-      "sha256": "b9eea5a12d748f6dcbdfad914c4e719e9a1f296b2862004d9434bc251262c965"
+      "sha256": "3f36000fbbafb551ea32b1717a767ab2fa42d6240a654db16ea8e74c1aa25458"
     },
     {
-      "bytes": 23502,
+      "bytes": 19088,
       "path": "tests/test_journal_folders.py",
-      "sha256": "925e9a7e6cc634eaa82e06190b1804322e8e7204e4719819bafff6195b955cfa"
+      "sha256": "1b213bbb7f7e107a206c1411d5d9186fd294a7e92371ed0eb6394b2ac59df6ca"
     },
     {
       "bytes": 2938,
@@ -327,9 +327,9 @@
       "sha256": "8015201c95c3a2026f16c7d0343dd7511cd180512a916250b420900a47433252"
     },
     {
-      "bytes": 64486,
+      "bytes": 62932,
       "path": "tests/test_outbound.py",
-      "sha256": "2668fd44536c4f3f42e2e93b94c0efbf515d5dc3b7d82f164425914f962e7323"
+      "sha256": "92172a3defd85b334210b7285ee144118e1eeb5fb602f799224e329f6e10031a"
     },
     {
       "bytes": 144486,
@@ -362,11 +362,6 @@
       "sha256": "aecbcd7e7b2bf94f975f309761101699b5aff9bf3a628c47a1f33d1108e8f3e9"
     },
     {
-      "bytes": 65696,
-      "path": "tests/test_retention.py",
-      "sha256": "c024549eb61de4e0b3e7097366d8ef18ee48dc22227cc51745e46b8d2e14796d"
-    },
-    {
       "bytes": 55302,
       "path": "tests/test_scheduler_workers.py",
       "sha256": "c7c71a8cfbacc8a432d0051df5dc54335a5d740b93977074013b0cdc5083b2df"
@@ -392,19 +387,19 @@
       "sha256": "cce05c4a75d8cdf40a50cbfa0c30cd60cab39b90470c25ce78cd086b55f335c1"
     },
     {
-      "bytes": 31477,
+      "bytes": 32669,
       "path": "tests/test_wardbook.py",
-      "sha256": "260068d60f9d2b37a6abcd5f6b0de6b3efb50fede4db0a490d32a8397a4bf1c3"
+      "sha256": "c87dd9c8420281688c9fa956a7253420ebb7d97ce9448d0ae624206e614e8cdf"
     },
     {
-      "bytes": 36158,
+      "bytes": 35633,
       "path": "tests/test_wouldblock.py",
-      "sha256": "c9c4b1d91542ae6575904e84dacb42eacaaa3e95f62e2aecfaff51cb02bb9030"
+      "sha256": "0f5874fd1f7dd975cca85b21a61c48b4f246fe2c96bf854360870a9317f64b68"
     },
     {
-      "bytes": 14309,
+      "bytes": 14302,
       "path": "tools/make_public_export.py",
-      "sha256": "1a1e16c121d2caa4d12a35e8d671ada4147788c8fbc12c69fa1415082970f5d4"
+      "sha256": "86724a4a9d88d6119fc784750302ea651e415c09a089469e5269fc104128df91"
     },
     {
       "bytes": 1154,
@@ -417,14 +412,14 @@
       "sha256": "cc7a6799c554dfce375c3e1886010909d9413d6d90f1f2470aea275ec01ec646"
     },
     {
-      "bytes": 41327,
+      "bytes": 39548,
       "path": "wardbook/__main__.py",
-      "sha256": "497203ee53a16244863ee586faff7da16d082bd2b98323cdd04ffda5c8177e5b"
+      "sha256": "3355aba35977970a628bc9b586d297b68ad8899d9a94175481d5efabe2f1bc4f"
     },
     {
-      "bytes": 158306,
+      "bytes": 157881,
       "path": "wardbook/alerts.py",
-      "sha256": "be3bdf4f350b171118957a641dda1f4847cb99a62c3cdfb15d691e38ad7012ad"
+      "sha256": "2ded515c21592aeac1fc11b341d41c72c9e50bb62e7afabcc1746257654f55a2"
     },
     {
       "bytes": 4023,
@@ -432,9 +427,9 @@
       "sha256": "ab0932c785ad5f1187d8751b19fcc105a892f6ca26e067a138124681d0a8673c"
     },
     {
-      "bytes": 75497,
+      "bytes": 74911,
       "path": "wardbook/appcontrol.py",
-      "sha256": "17fb3121a8e0f0dac59fa274409593f8924a19a3862ffe633f57c928c20b3a03"
+      "sha256": "89694ec688d99d78473160fdf77d66a0afed673ca55643015d8f54a342defefd"
     },
     {
       "bytes": 4240,
@@ -447,9 +442,9 @@
       "sha256": "18cccbb5a26ec832400f63fba162419fa152d3dbf8dfddc9a7cd6d4ac212e59a"
     },
     {
-      "bytes": 148608,
+      "bytes": 148162,
       "path": "wardbook/control.py",
-      "sha256": "cf0d892baa77a662764a9d429de33e2246a0f506f097ab22424de810aba7d547"
+      "sha256": "f925a1d3f1290fd825894b6fc9364f15a6bfa35a02d89cac1b56cc7ccac70a7d"
     },
     {
       "bytes": 2821,
@@ -457,9 +452,9 @@
       "sha256": "162f4695afa9d57cf4eee9fe9f72848175d08c2c539269bfa11f627ed58feefc"
     },
     {
-      "bytes": 13831,
+      "bytes": 13690,
       "path": "wardbook/custody.py",
-      "sha256": "425545c2282e0694c74b150bcbb17becc36c10f5238e7433b684c2359b675eae"
+      "sha256": "d0283a66c5e458f52d137def6f9bba1f7a8fde72ccf854c6cd5c7eb5d1904123"
     },
     {
       "bytes": 25904,
@@ -492,9 +487,9 @@
       "sha256": "10e968159b8e143e7d879f9a18ba61a068ebfbdabdf6dabfa03d84ba7f211d0b"
     },
     {
-      "bytes": 29399,
+      "bytes": 26402,
       "path": "wardbook/journal.py",
-      "sha256": "1edea79c47926e0ecf1cdbc16de1acc800af9f3508c9dd4d50c7ac5109f5fa8b"
+      "sha256": "c6f50489231ce847738493515fd87d3b132e609dde7dd1d066104248f745150a"
     },
     {
       "bytes": 5176,
@@ -512,9 +507,9 @@
       "sha256": "bda00123a2f90540454915b0319735430200cf15ddd8d99f153efc97114c6183"
     },
     {
-      "bytes": 68079,
+      "bytes": 66375,
       "path": "wardbook/outbound.py",
-      "sha256": "d17028665f7210afadf270c9624f9df4f73a00cf53fadb438b3fdcb9eef5e987"
+      "sha256": "1e699e49f4fb2ed4cebc0794eec74f6b79a3117b00410c907d683c0d27510fb4"
     },
     {
       "bytes": 2873,
@@ -532,11 +527,6 @@
       "sha256": "542c9932586956cc7733717deedc55b834cdea12b2f998c727635153f1ed64b5"
     },
     {
-      "bytes": 22490,
-      "path": "wardbook/retention.py",
-      "sha256": "9e54452ac35a479356982b4ac2852ea40955dc7bd7e1c3364350150b11965e5e"
-    },
-    {
       "bytes": 9950,
       "path": "wardbook/scheduler.py",
       "sha256": "95f2bbd239206a5412eaf125fcbe8e1e5816e621b37928d37f184c4498e852b0"
@@ -547,14 +537,14 @@
       "sha256": "22446ad276628e74ad2a62fd3a4c654f8b405a2e2eb71287330d4cbe008e5c51"
     },
     {
-      "bytes": 113114,
+      "bytes": 112537,
       "path": "wardbook/snapshot.py",
-      "sha256": "8d15650c86d5fed67696ec2958d3e16822c396cda3788e3a22c7ad201452ca86"
+      "sha256": "8c15a310b74ff3398309e31e1f93ccf9b04d064d73c7681991022c400d443472"
     },
     {
-      "bytes": 184182,
+      "bytes": 184822,
       "path": "wardbook/windows_controls.py",
-      "sha256": "bc6f194e114a4422d14865213ac54621f4c28ba822608f86e36c75e0b88711a5"
+      "sha256": "1d4305169e47ad5ad1d258110e13089b7211300412d6a510d623180778b97220"
     },
     {
       "bytes": 4817,
@@ -577,11 +567,11 @@
       "sha256": "5e7106dc0a20ac52adfdfeca76f66b4abe3aa1e36c113b4860fac76201425fd2"
     },
     {
-      "bytes": 30853,
+      "bytes": 30469,
       "path": "wardbook/wouldblock.py",
-      "sha256": "870dc39e30a87193db7cd7622cdf94c36007f01864f25db3f199b147a5532bfa"
+      "sha256": "1e7ae8982e9f363c780ab06bc7229fba2614e47149623c858b18077ba206a884"
     }
   ],
   "modified_since_commit": [],
-  "source_commit": "0d73054472aeb682677dcf99eefea7ac19d9b655"
+  "source_commit": "404a7dd90bbe6ecf15f8534bcfad3e55afeca210"
 }

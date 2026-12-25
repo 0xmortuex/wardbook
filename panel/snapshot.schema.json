@@ -144,7 +144,7 @@
             "installs": {"$ref": "#/$defs/count_or_null"},
             "executions": {"$ref": "#/$defs/count_or_null"},
             "outbound": {"$ref": "#/$defs/count_or_null"},
-            "outbound_first_seen": {"$ref": "#/$defs/count_or_null", "x-null": "unknown (the writer's program set is full, or local history has expired)", "x-built": "exists"}
+            "outbound_first_seen": {"$ref": "#/$defs/count_or_null", "x-null": "unknown (the writer's program set is full)", "x-built": "exists"}
           }, "x-unit": "records in the window", "x-null": "unknown (that query failed)", "x-source": "query downloads, installs, executions, outbound count"
         },
         "omitted": {"$ref": "#/$defs/count", "x-unit": "rows left out of recent to keep the size limit"},
@@ -443,7 +443,7 @@
                   "path": {"type": ["string", "null"], "maxLength": 300, "x-null": "the connection records name no program", "x-source": "proposals[].path", "description": "Optional. Full program path (drive path when resolved, else the device path); cut at the start, keeping the file name, when longer."},
                   "recorded_path": {"type": ["string", "null"], "maxLength": 300, "x-null": "path is the form the connection record holds, or there is no path (absent: an older writer)", "description": "Optional. The \\Device\\HarddiskVolumeN\\... path the record holds, when path is the drive path it was resolved to; its end kept when longer."},
                   "signer": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded", "x-source": "proposals[].signature.signer_claimed (Sysmon process-start report)", "x-built": "exists", "description": "Optional; absent: an older writer that does not report it. The signer name as Sysmon's process-start report claimed it: a CLAIM, never verified by wardbook (Sysmon checked the signature, wardbook did not, and the event carries no certificate hash). Same meaning as pending[].signer."},
-                  "signer_status": {"$ref": "#/$defs/signer_status", "x-source": "proposals[].signature.state as Sysmon reported it", "x-built": "exists", "description": "Optional; absent: an older writer that does not report it. Whether Sysmon reported the signature valid (valid), not signed (not_signed), signed but not valid (invalid), or nothing usable (unknown: not recorded, a conflict, or expired history). Sysmon's report, not wardbook's check. Same meaning as pending[].signer_status."},
+                  "signer_status": {"$ref": "#/$defs/signer_status", "x-source": "proposals[].signature.state as Sysmon reported it", "x-built": "exists", "description": "Optional; absent: an older writer that does not report it. Whether Sysmon reported the signature valid (valid), not signed (not_signed), signed but not valid (invalid), or nothing usable (unknown: not recorded, or a conflict). Sysmon's report, not wardbook's check. Same meaning as pending[].signer_status."},
                   "flags": {"$ref": "#/$defs/outbound_flags"},
                   "status": {"$ref": "#/$defs/outbound_status"}
                 }
@@ -594,7 +594,7 @@
         "remote_ip": {"type": ["string", "null"], "pattern": "^[0-9A-Fa-f:.]{2,45}$", "x-null": "not applicable"},
         "remote_port": {"type": ["integer", "null"], "minimum": 0, "maximum": 65535, "x-null": "not applicable"},
         "protocol": {"enum": ["tcp", "udp", "icmp", "other", null], "x-null": "not applicable"},
-        "first_seen": {"type": ["boolean", "null"], "x-null": "unknown (not an outbound row, the writer's program set is full, or local history has expired)", "x-built": "exists"},
+        "first_seen": {"type": ["boolean", "null"], "x-null": "unknown (not an outbound row, or the writer's program set is full)", "x-built": "exists"},
         "process_link": {"type": ["string", "null"], "maxLength": 160, "x-null": "no link attempted"},
         "signer": {"type": ["string", "null"], "maxLength": 160, "x-null": "not recorded by this source", "x-built": "needed"},
         "signer_status": {"enum": ["valid", "not_signed", "invalid", "unknown", null], "x-null": "not recorded by this source", "x-built": "needed"},

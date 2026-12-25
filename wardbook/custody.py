@@ -130,8 +130,6 @@ def offer(root, exchange, signers, *, limit=64):
     receipt, receipt_hash = receipt_chain(exchange / "receipts", signers, identity)
     local = journal.inspect(root, checkpoint=receipt)
     acknowledged = receipt["segments"] if receipt else 0
-    if acknowledged < local.expired_segments:
-        raise Invalid("custody receipts regressed behind the signed local retention boundary")
     if acknowledged > local.segments:
         raise Invalid("receipt acknowledges segments beyond the local journal")
     # Cache the highest independently signed acknowledgment. The share may disappear or regress.

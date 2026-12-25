@@ -2074,7 +2074,7 @@ class Board:
                 "limit": (flags["limit"]["overflowed"], flags["limit"]["evicted"]) if "limit" in flags else None,
                 "windows_notified": flags.get("windows_notified")}
 
-    def reason(self, shown, hidden, expired):
+    def reason(self, shown, hidden):
         """At most 300 characters, most important first: totals, the limit and floods, then per-rule detail."""
         ranks = Counter(i["rank"] for i in self.open.values())
         if self.open:
@@ -2093,8 +2093,6 @@ class Board:
             sentences.append(f"{len(floods)} flood alerts count {sum(floods)} similar new subjects.")
         if self.evicted:
             sentences.append(f"{self.evicted} older open alerts are only in the journal (wardbook query all).")
-        if expired:
-            sentences.append("Alerts recorded before the retained local history are only in the archive.")
         if self.unreadable:
             sentences.append(f"{self.unreadable} alert records could not be read.")
         reason = ""
@@ -2111,7 +2109,7 @@ class Board:
                 return reason + detail
         return reason
 
-    def block(self, now, expired=False):
+    def block(self, now):
         """The contract's alerts block. Open alerts: highest severity first; within a severity one per rule in turn
         (newest first), so one rule cannot push another rule's alerts out of the 32 shown."""
         now = datetime.fromisoformat(timestamp(now)) if isinstance(now, str) else now
@@ -2151,7 +2149,7 @@ class Board:
                 item["meaning"] = clean(f"Reopened: materially new since the acknowledgement: {source['novel']}. "
                                         + item["meaning"], 800)
             visible.append(item)
-        return {"status": "collected", "reason": clean(self.reason(shown, hidden, expired), 300), "open": visible,
+        return {"status": "collected", "reason": clean(self.reason(shown, hidden), 300), "open": visible,
                 "closed": recent, "rules": rules[:32]}
 
 
@@ -2501,9 +2499,8 @@ def members(root, alert_id, limit=1000):
     if type(limit) is not int or not 1 <= limit <= 1000000:
         raise Invalid("use a limit of 1 to 1000000")
     st = journal.inspect(Path(root), include_events=True)
-    rows = [r for r in st.events if int(r["seq"]) > st.expired_sequence] if st.expired_sequence else st.events
     latest, joined, own, closed = {}, {}, {}, set()
-    for r in rows:
+    for r in st.events:
         ev = r["evidence"]
         if not isinstance(ev, dict) or ev.get("source") != SOURCE or not isinstance(ev.get("fields"), dict):
             continue
@@ -2539,7 +2536,7 @@ def members(root, alert_id, limit=1000):
             entry["last"] = max(entry.get("last", m["first"]), m["first"])
         if isinstance(m.get("path"), str):
             entry.setdefault("paths", []).append(m["path"])
-    for r in rows:
+    for r in st.events:
         for rule, host, subject, t, facts in observed(r):
             entry = wanted.get(sha(canonical([rule, host, subject])))
             if entry is None:
@@ -2563,7 +2560,5 @@ def members(root, alert_id, limit=1000):
     items.sort(key=lambda i: (i["first"] or "", i["subject"]))
     header = {"alert": key, "id": key[:32], "rule": alert["rule"], "kind": kind,
               "subject": clean(alert.get("subject", ""), 400), "state": "closed" if key in closed else "open",
-              "subjects": len(items), "listed": min(limit, len(items)), "not_listed": max(0, len(items) - limit),
-              "history": f"records through sequence {st.expired_sequence} are only in the archive"
-                         if st.expired_sequence else "complete"}
+              "subjects": len(items), "listed": min(limit, len(items)), "not_listed": max(0, len(items) - limit)}
     return [header, *items[:limit]]

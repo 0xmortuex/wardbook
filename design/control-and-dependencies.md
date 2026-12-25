@@ -1,5 +1,7 @@
 # Configuration, dependency and privilege contract
 
+> Planning document from November 2026, kept for its reasons. Some of it was built differently or not at all; the [README](../README.md) and the guides say what exists.
+
 ## One configuration authority
 
 The proposed signed `wardbook.toml` contains the profile, supported OS/build/architecture, capability owners, component identities, desired modes, schedules, resource budgets, allowed source channels and fields, rule/config references and hashes, update policy, retention, checkpoint destination, secret-store references and rollback revision. This is a design for a file to be implemented in Phase 3. Keep personal exceptions in the local approved configuration and out of public examples. Hash imported content into the signed configuration revision. The signed release manifest is evidence about available artifacts; the local configuration alone selects what may run.

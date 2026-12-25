@@ -1,4 +1,4 @@
-"""The folders wardbook makes inside a journal: journal.subfolder, journal.workspace and every caller.
+"""The folders wardbook makes inside a journal: journal.subfolder and every caller.
 
 On Windows the journal of each test is made the way the installer makes one: the folder gets its own protected rule
 when it is created (SYSTEM and Administrators full control, NT SERVICE\\WardbookAudit modify, inherited by everything
@@ -29,7 +29,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from wardbook import alerts, custody, journal, retention, scheduler, service, snapshot
+from wardbook import alerts, custody, journal, scheduler, service, snapshot
 from wardbook.codec import utc_now
 
 WINDOWS = os.name == "nt"
@@ -167,15 +167,13 @@ def make_journal(root):
     journal.init_files(root)
 
 
-def give_journal_rule(root):
-    """Put the journal rule on a journal folder that exists (a copied test journal). What is already in it keeps its
-    own list; what is made in it from now on inherits the rule. Elsewhere than on Windows nothing is done."""
-    if WINDOWS:
-        set_rule(root, journal_rule())
-
-
-class JournalRule:
-    """The two assertions, for test cases that bring their own journal (tests.test_retention)."""
+class JournalCase(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.tmp = Path(temp.name).resolve()
+        self.root = self.tmp / "journal"
+        make_journal(self.root)
 
     def assertJournalRule(self, *paths, root=None):
         """Each path is private to the journal's principals: on Windows it inherits exactly the journal's entries;
@@ -208,15 +206,6 @@ class JournalRule:
         protected, entries = access_list(path)
         self.assertTrue(protected, entries)
         self.assertEqual([("OICI", "FA", "BA"), ("OICI", "FA", OWNER_RIGHTS), ("OICI", "FA", "SY")], sorted(entries))
-
-
-class JournalCase(JournalRule, unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.tmp = Path(temp.name).resolve()
-        self.root = self.tmp / "journal"
-        make_journal(self.root)
 
 
 class Helpers(JournalCase):
@@ -263,63 +252,9 @@ class Helpers(JournalCase):
         os.mkdir(self.root / "plain")
         self.assertJournalRule(self.root / "plain")
 
-    def test_workspace_content_keeps_the_journals_rule_when_renamed_into_the_journal(self):
-        with journal.workspace(self.root, "retention-") as name:
-            work = Path(name)
-            self.assertEqual((self.root, True), (work.parent, work.name.startswith("retention-")))
-            self.assertJournalRule(work)
-            journal.subfolder(work / "signed")
-            (work / "signed" / "manifest.json").write_bytes(b"{}")
-            (work / "000000000001.seg").write_bytes(b"segment")
-            os.rename(work / "signed", self.root / "000000000001.retired")
-            os.rename(work / "000000000001.seg", self.root / "000000000001.seg")
-            (work / "left-behind").write_bytes(b"")
-        self.assertFalse(work.exists())
-        self.assertJournalRule(self.root / "000000000001.retired", self.root / "000000000001.retired" / "manifest.json",
-                               self.root / "000000000001.seg")
-
-    def test_workspace_is_removed_when_the_block_fails(self):
-        class Crash(BaseException):
-            pass
-        with self.assertRaises(Crash):
-            with journal.workspace(self.root, "rehydrate-") as name:
-                (Path(name) / "partial").write_bytes(b"x")
-                raise Crash()
-        self.assertFalse(Path(name).exists())
-        self.assertEqual(["identity.json", "writer.lock"], sorted(p.name for p in self.root.iterdir()))
-
-    @unittest.skipUnless(WINDOWS, "journal.workspace makes and removes the folder itself only on Windows")
-    def test_a_failed_removal_never_replaces_the_blocks_exception_and_is_never_silent(self):
-        # A file held open in the workspace cannot be deleted on Windows, so the removal fails for real.
-        def held(name):
-            handle = (Path(name) / "held").open("wb")
-            self.addCleanup(handle.close)  # runs before the test folder is removed
-            return handle
-        with self.assertRaises(KeyError) as raised:
-            with journal.workspace(self.root, "retention-") as name:
-                held(name)
-                raise KeyError("the block failed")
-        self.assertEqual(("the block failed",), raised.exception.args)
-        notes = getattr(raised.exception, "__notes__", [])
-        self.assertEqual(1, len(notes), notes)
-        self.assertTrue(notes[0].startswith("removal of the workspace "), notes)
-        self.assertIn("PermissionError", notes[0])
-        with self.assertRaises(PermissionError):
-            with journal.workspace(self.root, "retention-") as name:
-                held(name)
-        # Gone before its removal: reported, not passed over (TemporaryDirectory says nothing; see journal.workspace).
-        with self.assertRaises(FileNotFoundError):
-            with journal.workspace(self.root, "retention-") as name:
-                os.rmdir(name)
-        with self.assertRaises(KeyError) as raised:
-            with journal.workspace(self.root, "retention-") as name:
-                os.rmdir(name)
-                raise KeyError("the block failed")
-        self.assertIn("FileNotFoundError", raised.exception.__notes__[0])
-
     def test_elsewhere_than_on_windows_the_calls_are_the_old_ones(self):
         # Run on Windows too, with the module told that it is not there: the folders then show Python's own list,
-        # which only mode 0o700 leaves, so the other platforms still get mode 0o700 from both helpers.
+        # which only mode 0o700 leaves, so the other platforms still get mode 0o700.
         class Elsewhere:
             name = "posix"
 
@@ -328,17 +263,7 @@ class Helpers(JournalCase):
         with patch.object(journal, "os", Elsewhere()):
             journal.subfolder(self.root / "state")
             journal.subfolder(self.root / "state", exist_ok=True)
-            with journal.workspace(self.root, "retention-") as name:
-                self.assertIsInstance(name, str)
-                self.assertEqual((self.root, True), (Path(name).parent, Path(name).name.startswith("retention-")))
-                self.assertPythonList(Path(name))
-                (Path(name) / "left-behind").write_bytes(b"")
         self.assertPythonList(self.root / "state")
-        self.assertFalse(Path(name).exists())
-
-    def test_two_workspaces_have_different_names(self):
-        with journal.workspace(self.root, "retention-") as one, journal.workspace(self.root, "retention-") as two:
-            self.assertNotEqual(one, two)
 
 
 class CallSites(JournalCase):
@@ -431,13 +356,6 @@ class CallSites(JournalCase):
         self.assertEqual(0, result["uploaded_segments"])
         state = self.root / "delivery-state"
         self.assertJournalRule(state, state / "writer.lock")
-
-    def test_retention_maintenance(self):
-        with retention.maintenance(self.root):
-            pass
-        state = self.root / "retention-maintenance"
-        self.assertJournalRule(state, state / "writer.lock")
-
 
 if __name__ == "__main__":
     unittest.main()

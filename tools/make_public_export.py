@@ -48,6 +48,7 @@ ALLOW = (
     ".gitattributes",
     # root documents
     "README.md",
+    "CHANGELOG.md",
     "THREAT-MODEL.md",
     "LIMITS.md",
     "SECURITY.md",
@@ -65,7 +66,6 @@ ALLOW = (
     "design/phase-2-design.md",
     "design/posture.md",
     "design/resident-service.md",
-    "design/retention.md",
     "design/scheduled-workers.md",
     "design/verification.md",
     "design/windows-controls.md",

@@ -240,9 +240,6 @@ def compute(root, control, mode, weaker_mode, start, end, tip, office, smart_app
     events = channel_records = 0
     first_ingested = None
     st, parts = segments(root)
-    if tip is not None and st.sequence > stop:
-        raise Invalid("retention has removed the journal up to and past the report's journal tip; the report cannot "
-                      "be built again")
     # With a tip, no segment is read once the tip is reached: the next segment is not even opened.
     while tip is None or st.sequence < stop:
         records = next(parts, None)
@@ -338,10 +335,9 @@ def compute(root, control, mode, weaker_mode, start, end, tip, office, smart_app
         if state != "enabled":  # switched off before the window and not seen on again before it starts
             gaps.append({"seq": seq, "source": channel, "action": "protection_off", "interval": [start, start]})
     if first_ingested is None or first_ingested >= start:
-        # Records are ingested after they occur: when the first record held (after retention, or the journal's very
-        # first) was ingested before the window, nothing in the window can be missing from the journal's start.
-        gaps.insert(0, {"seq": str(st.expired_sequence), "source": "retention" if st.expired_sequence else "journal",
-                        "action": "local_history_expired" if st.expired_sequence else "journal_starts_in_window",
+        # Records are ingested after they occur: when the journal's first record was
+        # ingested before the window, nothing in the window can be missing from the journal's start.
+        gaps.insert(0, {"seq": "0", "source": "journal", "action": "journal_starts_in_window",
                         "interval": [None, first_ingested]})
     full = sorted(programs.values(), key=lambda p: (p["writable_place"] is None, -p["count"], p["image"] is None,
                                                     p["image"] or ""))

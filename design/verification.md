@@ -1,5 +1,7 @@
 # Verification, rollback and release gates
 
+> Planning document from November 2026, kept for its reasons. Some of it was built differently or not at all; the [README](../README.md) and the guides say what exists.
+
 All tests below are proposed for disposable VMs and synthetic data. A design review can establish coverage and consistency. Operational results require execution on the named guest build. Record that distinction in every test row.
 
 ## Guest and acceptance plan

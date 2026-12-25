@@ -213,7 +213,7 @@ class BuilderTest(unittest.TestCase):
                 imported |= {"." * node.level + (node.module or "") + ":" + a.name for a in node.names}
         self.assertEqual({"collections:OrderedDict", "datetime:datetime", "datetime:timezone", "hashlib", "os", "re", "time",
                           "xml.etree.ElementTree", ".:journal", ".codec:Invalid", ".codec:timestamp", ".__main__:malformed",
-                          "sqlite3", "tempfile", ".codec:canonical", ".codec:parse", ".retention:load_prefix",
+                          "sqlite3", "tempfile", ".codec:canonical", ".codec:parse",
                           ".config:validate_appcontrol"},
                          imported)
         # The only writes: full_report's own temporary folder and SQLite database, nowhere else.

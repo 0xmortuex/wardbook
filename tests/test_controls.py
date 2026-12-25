@@ -1007,6 +1007,10 @@ class RestartControlsUnitTest(unittest.TestCase):
             "this project has not run it. " + self.CARD_PLACE],
             win.notice("lsa-protection", "harden", {}))
 
+    def test_only_the_audit_settings_warn_of_the_volume_they_record(self):
+        warned = {c for c in win.catalog() if any("no command shortens" in line for line in win.notice(c, "harden", {}))}
+        self.assertEqual({"audit-process-creation", "audit-process-termination", "audit-filtering-connections"}, warned)
+
     def test_only_these_two_controls_carry_the_restart_notices(self):
         self.assertEqual({"hvci-enable", "lsa-protection"}, set(win.RESTART_NOTICES))
         for name, entry in win.all_controls().items():
@@ -4098,7 +4102,6 @@ class WouldBlockPlanTest(TransactionHarness):
     OTHER = "C:\\Program Files\\ExampleVendor\\exampleagent.exe"
     NOT_AS_WRITTEN = r"^the signed plan's would-block report is not as this helper writes it \({}\); make a new plan$"
     DIFFERS = r"^the report built again from the journal differs from the signed one \(in {}\); make a new plan$"
-    EXPIRED = "^the journal no longer holds the whole audit window; make a new plan$"
 
     def setUp(self):
         super().setUp()
@@ -4589,31 +4592,6 @@ class WouldBlockPlanTest(TransactionHarness):
         self.assertEqual("apply_configured", self.run_plan(absent)["status"])
         # A rule that is no Office rule is asked nothing about Office.
         self.assertIsNone(wouldblock.inputs_checked("asr-drivers", None, None)["office_under_program_files"])
-
-    def test_a_journal_that_no_longer_holds_the_window_is_refused(self):
-        self.audited()
-        self.ingest(("1122", self.ago(days=5), self.TOOL))
-        block = self.plan("block.json")
-        tip = int(self.doc(block)["would_block"]["journal_tip"]["sequence"])
-        real = wouldblock.segments
-        def retired(root):
-            """As after retention removed the first segment: the state says so, its records are not handed out, and the
-            first record still held was ingested inside the window."""
-            st, parts = real(root)
-            def read():
-                next(parts)
-                st.expired_segments, st.expired_sequence = st.segments, st.sequence
-                yield from parts
-            return st, read()
-        with patch.object(wouldblock, "segments", retired), self.assertRaisesRegex(Invalid, self.EXPIRED):
-            self.run_plan(block)
-        gone = journal.State(journal.identity(self.journal), sequence=tip + 5, segments=9, expired_segments=9,
-                             expired_sequence=tip + 5)  # retention reached past the signed tip
-        with patch.object(wouldblock, "segments", lambda root: (gone, iter([]))), \
-                self.assertRaisesRegex(Invalid, self.EXPIRED):
-            self.run_plan(block)
-        self.assertEqual(([], ["apply"]), (self.block_writes(), self.points))
-        self.assertEqual("apply_configured", self.run_plan(block)["status"])
 
     def test_the_exclusion_count_is_read_at_planning_only_and_is_left_out_of_the_comparison(self):
         self.audited()

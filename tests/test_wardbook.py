@@ -425,6 +425,29 @@ class WardbookTest(unittest.TestCase):
         with self.assertRaises(Invalid):
             journal.inspect(self.root, checkpoint=latest)
 
+    def test_checkpoint_of_another_journal_is_refused(self):
+        self.ingest()
+        own = self.call("checkpoint", self.root)
+        journal.inspect(self.root, checkpoint=own)
+        with self.assertRaisesRegex(Invalid, "another stream"):
+            journal.inspect(self.root, checkpoint=dict(own, stream="00000000-0000-4000-8000-000000000000"))
+
+    def test_valid_segment_from_a_fork_breaks_the_chain(self):
+        # Every digest inside the planted segment is right; only its link to the segment before it is wrong.
+        self.ingest()
+        fork = self.tmp / "fork"
+        fork.mkdir()
+        shutil.copy2(self.root / journal.META, fork / journal.META)
+        (fork / "writer.lock").touch()
+        items = list(read_input(FIX / "events.jsonl", self.cfg))
+        journal.append(fork, [dict(items[0], key="a" * 64)] + items[1:])
+        for root, key in ((self.root, "b"), (fork, "c")):
+            journal.append(root, [dict(items[0], key=key * 64)])
+            journal.inspect(root)
+        shutil.copy2(max(fork.glob("*.seg")), max(self.root.glob("*.seg")))
+        with self.assertRaisesRegex(Invalid, "broken journal chain"):
+            journal.inspect(self.root)
+
     def test_checkpoint_output_is_exclusive(self):
         self.ingest()
         path = self.tmp / "candidate.json"

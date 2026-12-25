@@ -111,7 +111,9 @@ It succeeds when CiTool no longer lists the ID. Other policies that appeared and
    3. Run `mountvol S: /s`, delete `S:\EFI\Microsoft\Boot\CiPolicies\Active\{ID}.cip` if it is there, then run `mountvol S: /d`.
    4. Restart. Never delete by wildcard. Keep the BitLocker recovery password away from the PC.
 
-## UNVERIFIED until a Windows test machine runs it
+## UNVERIFIED
+
+`appcontrol-audit` has since been applied and rolled back in a test machine. The single points below were not each checked there.
 
 - **Check first**: that CiTool copies the `.cip` byte for byte to `CiPolicies\Active\{ID}.cip`. If it doesn't, what you'd see depends on the listing. Where the listing can't give the mode, Wardbook's own policy is called foreign after its apply: apply_readback_mismatch, with a binary check "MISMATCH". Where it can't give the signed state, `control-rollback` refuses unless the policy is listed unsigned. Its message shows the MISMATCH and the manual steps.
 - CiTool's JSON field names and types (`PolicyID`, `IsSystemPolicy`, `IsEnforced`, `Version`, `IsSignedPolicy`).

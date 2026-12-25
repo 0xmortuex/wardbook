@@ -41,8 +41,7 @@ Memory does not grow with the journal:
 - the latest run of at most 64 scheduled jobs, each with at most 16 findings;
 - the programs ever seen making an outbound connection, which defines first_seen (no earlier outbound record from
   that program image in the whole local record): 16-byte digests, at most 65,536 programs. Beyond that a program not
-  in the set is unknown (first_seen null) and outbound_first_seen is null until the writer restarts. When retention
-  has expired a local prefix, "never seen before" cannot be established: first_seen true becomes null.
+  in the set is unknown (first_seen null) and outbound_first_seen is null until the writer restarts.
 - the last 30 writes (recent_writes);
 - the alert records, when [alerts] is enabled shown as the alerts block (wardbook.alerts.Board: at most 2,048 open
   alerts, the newest 64 closed and 4,096 closed keys).
@@ -1181,10 +1180,10 @@ def chain_block(fact, tip, now):
 class Summary:
     """Rolling summaries, folded in record by record in journal order. See the module docstring for the bounds."""
 
-    def __init__(self, identity, expired, clock=time.time, volume=None, devices=None):
+    def __init__(self, identity, clock=time.time, volume=None, devices=None):
         from .__main__ import malformed  # The query views' own test; imported late (the CLI imports the service).
         self.malformed, self.clock = malformed, clock
-        self.identity, self.expired = identity, expired
+        self.identity = identity
         # programs.*: the two learners fold the same records as the summaries. One that fails is dropped with its
         # reason (failures) and rebuilt only by the next full read; problems holds every block now shown unknown.
         self.learners, self.failures, self.problems = {}, {}, {}
@@ -1206,14 +1205,14 @@ class Summary:
 
         def outbound_learner():
             system, failed, lookup = drives()
-            return outbound.Learner(identity, expired, clock, system, *lookup,
+            return outbound.Learner(identity, clock, system, *lookup,
                                     system_problem=why(failed) if failed else None)
 
         def app_control_learner():
             system, failed, lookup = drives()
             if failed:
                 raise failed
-            return appcontrol.Learner(identity, expired, clock, system, *lookup)
+            return appcontrol.Learner(identity, clock, system, *lookup)
         makers = {"outbound": outbound_learner, "app_control": app_control_learner}
         for kind, make in makers.items():
             try:
@@ -1242,7 +1241,7 @@ class Summary:
 
         def consumer(st):
             nonlocal summary
-            summary = cls(st.identity, st.expired_sequence, clock, volume, devices)
+            summary = cls(st.identity, clock, volume, devices)
             return lambda record: summary.add(record, int(record["seq"]) > since)
         st = journal.inspect(root, include_events=True, consumer=consumer)
         st.keys = {}
@@ -1284,10 +1283,10 @@ class Summary:
             self.programs_full = True
             return None
         self.programs.add(key)
-        return None if self.expired else True
+        return True
 
     def learn(self, record):
-        """Fold one record into each live learner (each applies its own expiry and malformed checks)."""
+        """Fold one record into each live learner (each applies its own malformed check)."""
         for kind, learner in list(self.learners.items()):
             try:
                 learner.add(record)
@@ -1302,8 +1301,6 @@ class Summary:
         self.learn(record)
         seq = int(record["seq"])
         self.appended += appended
-        if seq <= self.expired:
-            return
         ev = record["evidence"]
         problem = self.malformed(ev)
         if problem:
@@ -1421,7 +1418,7 @@ class Summary:
     def activity(self, end):
         window = range(end - WINDOW_MINUTES, end)
         counts = {k: sum(c[m] for m in window if m in c) for k, c in self.counts.items()}
-        if self.programs_full or self.expired:
+        if self.programs_full:
             counts["outbound_first_seen"] = None
         recent = [row for _, _, row in sorted(self.recent, key=lambda item: item[:2], reverse=True)]
         return {"status": "collected", "reason": None, "window_hours": WINDOW_MINUTES // 60, "counts": counts,
@@ -1443,9 +1440,6 @@ class Summary:
 
     def gap_list(self, now):
         since, entries = stamp(now - timedelta(hours=24)), []
-        if self.expired:
-            entries.append({"seq": None, "source": "retention", "action": "local_history_expired", "start": None,
-                            "end": None, "reason": f"Records 1 to {self.expired} are only in the independent archive."})
         stamp_now = stamp(now)
         entries += [g for g in self.gaps if (g["end"] is None or g["end"] >= since)
                     and (g["start"] is None or g["start"] <= stamp_now)]
@@ -1620,7 +1614,7 @@ def alerts_block(summary, status, cfg, now):
     if isinstance(component, dict) and component.get("state") in {"failed", "degraded"}:
         reason = component.get("reason") if isinstance(component.get("reason"), str) else "no reason recorded"
         return unknown("The alert evaluator is failing; alert records are in wardbook query all. " + text(reason, 200))
-    return summary.alerts.block(now, bool(summary.expired))
+    return summary.alerts.block(now)
 
 
 def build(summary, status, cfg, now, sequence, writes, facts, interval=INTERVAL):

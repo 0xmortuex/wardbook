@@ -1,6 +1,7 @@
 """journal.append in a long-running process: the state it keeps between calls, what makes it read in full again, and
 the full reads that hand records over instead of collecting them. Reads are counted, never timed."""
 from contextlib import contextmanager
+import io
 import os
 from pathlib import Path
 import shutil
@@ -12,9 +13,9 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from wardbook import alerts, journal, snapshot, winevt
+from wardbook import alerts, appcontrol, journal, outbound, snapshot, winevt
+from wardbook.__main__ import cli, run
 from wardbook.codec import Invalid, canonical, sha
-from tests import test_retention as retired
 
 BASE = Path(__file__).resolve().parents[1]
 WAIT = 30
@@ -248,31 +249,42 @@ class KeptState(Case):
         self.assertEqual([True], free)
 
 
-class Retention(retired.Case):
-    """Expiry done by another process: the same folder changes under the state this process keeps."""
+class ExpiredHistory(Case):
+    """A signed summary that stands in for deleted segments, which versions before 0.1 accepted, is never trusted."""
+    REFUSED = "'000000000001.retired' stands in for deleted journal records"
 
-    def test_expired_segments_do_not_break_the_kept_state(self):
-        root = self.journal_a()
-        journal.append(root, [event("before")])
-        with segments_read() as read:
-            journal.append(root, [event("before 2")])
-        self.assertEqual([], read)
-        # apply() appends its own record through the kept state after it has removed the hot copies.
-        retired.apply(root, self.package("A"), retired.W["digestA"])
-        self.assertFalse((root / seg(1)).exists())
-        with segments_read() as read:
-            result = journal.append(root, [event("after"), retired.W["A"]["events"][0][0]])
-        self.assertEqual([], read)
-        self.assertEqual((1, 1), (result["accepted"], result["duplicates"]))  # an expired key is still a duplicate
-        self.assertEqual(2, journal.inspect(root).expired_segments)
-        index = root / f"{1:012}.retired" / retired.retention.INDEX  # a changed pack is read, and refused, again
-        index.write_bytes(index.read_bytes() + b"x")
-        with self.assertRaises(Invalid):
-            journal.append(root, [event("later")])
+    def test_every_read_refuses_it_and_nothing_is_written(self):
+        self.fill()
+        (self.root / "000000000001.retired").mkdir()
+        before = sorted(p.name for p in self.root.iterdir())
+        for name, read in (("inspect", lambda: journal.inspect(self.root)),
+                           ("newest", lambda: journal.newest(self.root, lambda record: True)),
+                           ("append", lambda: journal.append(self.root, [event("new")])),
+                           ("verify", lambda: run(cli().parse_args(["verify", str(self.root)]))),
+                           ("query", lambda: run(cli().parse_args(["query", str(self.root), "all"]))),
+                           ("panel", lambda: snapshot.Summary.seed(self.root)),
+                           ("alerts", lambda: alerts.Runner(self.root, Streaming.CFG)),
+                           ("outbound", lambda: outbound.Learner.seed(self.root)),
+                           ("app control", lambda: appcontrol.segments(self.root))):
+            with self.subTest(name), self.assertRaisesRegex(Invalid, self.REFUSED):
+                read()
+        self.assertEqual(before, sorted(p.name for p in self.root.iterdir()))
 
+    def test_one_that_appears_while_the_process_runs_is_refused_by_the_next_append(self):
+        self.fill()
+        (self.root / "000000000001.retired").write_bytes(b"")  # any kind of entry, not only a folder
+        for _ in range(2):
+            with self.assertRaisesRegex(Invalid, self.REFUSED):
+                journal.append(self.root, [event("new")])
+        self.assertFalse((self.root / seg(4)).exists())
+        (self.root / "000000000001.retired").unlink()
+        self.assertEqual(1, journal.append(self.root, [event("new")])["accepted"])
 
-# The worlds of test_retention are built once per module.
-setUpModule, tearDownModule = retired.setUpModule, retired.tearDownModule
+    def test_there_is_no_command_that_deletes_records(self):
+        for name in ("prepare", "apply", "restore", "reindex"):
+            with self.subTest(name), patch("sys.stderr", io.StringIO()) as err, self.assertRaises(SystemExit):
+                cli().parse_args(["retention-" + name])
+            self.assertIn("invalid choice", err.getvalue())
 
 
 class Streaming(Case):
@@ -314,25 +326,6 @@ class Streaming(Case):
             with self.subTest(name):
                 self.assertEqual(3, self.most_held(read))
         self.assertEqual(["<b5/>"], started)  # the newest bookmark of its own epoch
-
-    def test_the_consumer_starts_afresh_when_retention_publishes_during_the_read(self):
-        real, attempts = journal.consume_segment, []
-        pack = self.root / "000000000001.retired"
-
-        def consumer(st):
-            attempts.append([])
-            return lambda record: attempts[-1].append(record["seq"])
-
-        def interrupted(st, part, **kw):
-            if len(attempts) == 1 and st.segments == 3:
-                pack.mkdir()  # published now; the hot copy is gone
-                raise FileNotFoundError(part)
-            return real(st, part, **kw)
-        with patch.object(journal, "consume_segment", interrupted), \
-                patch("wardbook.retention.load_prefix"):
-            st = journal.inspect(self.root, include_events=True, consumer=consumer)
-        self.assertEqual([9, 18], [len(a) for a in attempts])
-        self.assertEqual(([], 18), (st.events, len(set(attempts[1]))))
 
     def test_a_broken_chain_raises_and_keeps_no_evaluator(self):
         path = self.root / seg(5)

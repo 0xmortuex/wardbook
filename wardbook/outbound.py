@@ -26,9 +26,7 @@ name is a claim. A drive path counts as signed and valid only when a start of th
 a different claimed signer, a new file hash in a start that is not valid, or a recorded file hash that no valid start
 reported makes it a conflict for good, with the reason. A new file hash in a valid start with the same claimed signer
 is an update: both hashes are kept (at most MAX_HASHES) and the path needs review ("file changed; same signer
-(claimed)") until NEW_HOURS after the change. The conflict lives in memory only (this module never writes the
-journal), so when the journal's earlier records have expired (`expired`) no path counts as signed and valid: an
-earlier start that disagreed may be gone. A signature is information: it never makes an entry `proposed`; a valid
+(claimed)") until NEW_HOURS after the change. A signature is information: it never makes an entry `proposed`; a valid
 one removes only the "signer not recorded" review reason. A signer is "known" when Sysmon reported it valid, without
 conflict, for a file directly in ADMIN_FOLDERS (the name is compared: the event carries no certificate hash); a
 signer seen first elsewhere adds a review reason. A Program Files location on the system drive is assumed
@@ -81,8 +79,6 @@ MAX_SIGNED = 4096  # drive paths with a recorded signature report
 PANEL_PENDING, PANEL_ALLOW = 24, 32  # the snapshot contract's list maxima
 # Reason texts naming the system drive's folders: always through say(), which fills in {windows} and {program_files}.
 NO_SIGNER = "signer not recorded: outside {windows} every program needs review until signer data exists"
-EXPIRED = ("signer not verifiable: earlier journal records have expired, so an earlier start of this path that "
-           "disagreed cannot be ruled out (signature claimed by Sysmon)")
 UPDATED = "file changed; same signer (claimed)"
 FIRST_SIGNER = ("first program from this signer (claimed by Sysmon): no program in the administrator-only Windows "
                 "folders was reported signed by it")
@@ -285,14 +281,14 @@ class Program:
 class Learner:
     """Rolling outbound summary, folded in record by record in journal order. seed once, then advance."""
 
-    def __init__(self, identity=None, expired=0, clock=time.time, system=None, devices=None, devices_problem=None,
+    def __init__(self, identity=None, clock=time.time, system=None, devices=None, devices_problem=None,
                  system_problem=None):
         """system: this PC's system drive ("C:", snapshot.system_volume), or None with system_problem saying why: then
         no folder is judged and nothing is proposed. devices: this PC's drive lookup ({"c:":
         "\\device\\harddiskvolume3"}, snapshot.drive_devices; its .skipped letters could not be read) or None with
         devices_problem saying why (None: no reader was given); see LIVE. A device that two letters name is left out,
         as in appcontrol: its letter is ambiguous."""
-        self.clock, self.identity, self.expired, self.state = clock, identity, expired, None
+        self.clock, self.identity, self.state = clock, identity, None
         self.system = system[0].upper() if system else None
         self.system_problem = None if system else system_problem
         self.drives = self.letters_not_read = None
@@ -325,28 +321,11 @@ class Learner:
     @classmethod
     def seed(cls, root, clock=time.time, system=None, devices=None, devices_problem=None):
         """One pass over the retained journal, one segment's records in memory at a time (as journal.inspect)."""
-        for attempt in range(3):
-            bundles = sorted(root.glob("*.retired"))
-            try:
-                return cls._seed(root, bundles, clock, system, devices, devices_problem)
-            except (FileNotFoundError, Invalid):
-                if attempt == 2 or bundles == sorted(root.glob("*.retired")):
-                    raise
-
-    @classmethod
-    def _seed(cls, root, bundles, clock, system, devices, devices_problem):
         st = journal.State(journal.identity(root))
-        if bundles:
-            from .retention import load_prefix
-            load_prefix(st, bundles, False, None)
-        learner = cls(st.identity, st.expired_sequence, clock, system, devices, devices_problem)
-        learner.state = replace(st, keys={}, events=[], prefix={})
-        for part in sorted(root.glob("*.seg")):
-            if st.expired_segments and re.fullmatch(r"[0-9]{12}\.seg", part.name) and int(part.stem) <= st.expired_segments:
-                continue
+        learner = cls(st.identity, clock, system, devices, devices_problem)
+        learner.state = st
+        for part in journal.parts(root):
             learner.fold_segment(part)
-        if st.expired_segments and learner.state.segments == st.expired_segments:
-            raise Invalid("missing live successor to the retired prefix")
         return learner
 
     def fold_segment(self, part):
@@ -369,8 +348,6 @@ class Learner:
 
     def add(self, record):
         seq = int(record["seq"])
-        if seq <= self.expired:
-            return
         ev = record.get("evidence")
         if not isinstance(ev, dict) or malformed(ev):
             self.skipped["malformed_records"] += 1
@@ -479,9 +456,8 @@ class Learner:
         return self.signature_state(digest(letter, tail) if letter is not None else None, now)
 
     def signature_state(self, path, now):
-        """State of a drive path (digest): not_recorded, conflict, not_valid, history_incomplete (valid, but earlier
-        records have expired), updated (valid; the file changed within NEW_HOURS) or valid. A recorded file hash that
-        no valid start reported is a conflict."""
+        """State of a drive path (digest): not_recorded, conflict, not_valid, updated (valid; the file changed
+        within NEW_HOURS) or valid. A recorded file hash that no valid start reported is a conflict."""
         held = self.signed.get(path)
         if held is None:
             return "not_recorded", None, None
@@ -492,8 +468,6 @@ class Learner:
             return "conflict", held, "signature conflict: more than one file hash was recorded for this path"
         if not held["valid"]:
             return "not_valid", held, "signer not verified: Sysmon did not report this program's signature as valid"
-        if self.expired:
-            return "history_incomplete", held, EXPIRED
         if held["changed"] is not None and now - held["changed"] < NEW_HOURS * 3600:
             return "updated", held, UPDATED
         return "valid", held, None
@@ -962,15 +936,14 @@ class Learner:
             "mode": "learning", "blocks": "nothing; report only", "approval": "none; approval is the owner's, later",
             "window": {"days": window_days, "start": stamp(start), "end": stamp(now_s),
                        "earliest_observation": stamp(self.earliest),
-                       "complete": self.earliest is not None and self.earliest <= start,
-                       "history_expired": bool(self.expired)},
+                       "complete": self.earliest is not None and self.earliest <= start},
             "thresholds": {"min_periods_24h": MIN_PERIODS, "min_permitted_in_window": MIN_COUNT,
                            "new_program_hours": NEW_HOURS, "max_listed_addresses": MAX_LISTED_ADDRESSES,
                            "common_ports": sorted(COMMON_PORTS), "min_volume_votes": MIN_VOTES,
                            "vote_days": VOTE_DAYS, "votes_per_boot": VOTES_PER_BOOT},
             "signer": "from Sysmon's process-start report only (Sysmon checked it, wardbook did not; Sysmon must be "
                       "configured to record it): a path is signed and valid only when a start reports status Valid "
-                      "and signed true, no observation disagrees and no earlier record has expired; signer names are "
+                      "and signed true and no observation disagrees; signer names are "
                       "claims. A new file hash with the same claimed signer needs review for "
                       f"{NEW_HOURS} hours. A signature never makes a rule proposed: it removes only the signer-not-"
                       "recorded reason. Only files directly in the allow-listed Windows folders (admin_folders, "
@@ -992,7 +965,7 @@ class Learner:
                                                "pid_cache": MAX_PIDS}},
             "skipped": self.skipped, "caveats": {
                 **self.caveats,
-                "unknowable": ["connections before recording started or in an expired prefix",
+                "unknowable": ["connections before recording started",
                                "the service inside a shared host such as svchost.exe",
                                "anything while connection auditing was off",
                                "traffic through a local proxy, attributed to the proxy"]},
@@ -1023,7 +996,7 @@ def panel_flags(p, r):
 def signer_status(signature):
     """The contract's signer_status from Sysmon's report: valid for the valid and updated states (Sysmon reported
     every start valid); a report Sysmon did not find valid is not_signed (signed false) or invalid (signed true);
-    otherwise (not recorded, a conflict, expired history) unknown."""
+    otherwise (not recorded, a conflict) unknown."""
     if signature["state"] in {"valid", "updated"}:
         return "valid"
     if signature["state"] == "not_valid":

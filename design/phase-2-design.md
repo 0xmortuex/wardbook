@@ -1,5 +1,7 @@
 # Wardbook architecture for approval
 
+> Planning document from November 2026, kept for its reasons. Some of it was built differently or not at all; the [README](../README.md) and the guides say what exists.
+
 **28 November 2026 · Phase 2 design · Windows 11 Pro first.** Keep Defender, Windows Firewall and the OS resolver responsible for enforcement. Give one local Wardbook service responsibility for collection, correlation, scheduled checks and health reporting. Use the native Sysmon feature if the exact Windows image offers it. Add two scheduled external programs for capabilities the selected Windows components cannot supply: independently encrypted versioned file backups and advisory matching against project dependencies.
 
 The initial build target is an offline, fixture-driven collector and verifier. The Windows pilot targets a disposable VM matching the target edition, language and build as closely as available. Ubuntu 24.04 LTS amd64 is the proposed Linux reference guest. Linux results require their own tests. No compatibility, recovery or throughput result is asserted by this design.
