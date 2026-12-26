@@ -1,6 +1,6 @@
 # wardbook
 
-> **Status: 0.1, the first release, for experienced users. It records and reports; it blocks nothing by itself and is not an antivirus. Keep Microsoft Defender on.**
+> **Status: 0.1.1, an early release, for experienced users. It records and reports; it blocks nothing by itself and is not an antivirus. Keep Microsoft Defender on.**
 >
 > - **Tested:** about 1,800 unit tests, run on Windows and Ubuntu with Python 3.11, 3.12 and 3.13, using synthetic data. Tests that need the other system, or files that are not published here, are skipped: about 40 on Windows and 470 on Ubuntu.
 > - **Run in one Windows 11 test virtual machine:** the installer, update and uninstaller; the service with the Security, Defender, installer and Code Integrity logs; the panel; the notifier; all 39 controls, each applied, read back from Windows and rolled back; one `defender-restore`. This shows that a setting changes and returns, not that it stops an attack.
@@ -32,10 +32,9 @@ These parts are in the release, but do not depend on them:
 - **Recording every program start and end, or every connection** (`audit-process-creation`, `audit-process-termination`, `audit-filtering-connections`). It works, but a busy PC can write hundreds of thousands of records within a day, and the service then takes many minutes to start. The plan for each of these settings says so before you sign it.
 - **Sources other than the Security, Defender, installer and Code Integrity logs:** Sysmon, AppX, AppLocker and both PowerShell logs. The service has never run with them in our test machines. Without Sysmon the service has no source for the `downloads` view.
 - **Scheduled jobs of every kind:** backup, vulnerability matching, scans, package inventory, file integrity and posture. None has run in our test machines.
-- **The inventory of Store apps.** Known fault: when Windows holds one shared package in two versions, which is normal, the whole list of Store apps is `unavailable`, and later comparisons report a gap instead of changes. Desktop programs are read from the registry and are not affected.
 - **Checkpoint delivery between two machines.** Never run on real Windows by wardbook. Without a verifier's signed checkpoint, someone with administrator rights can rewrite the journal unnoticed.
 
-Some Windows behaviours wardbook relies on are not documented by Microsoft; the design documents mark them UNVERIFIED.
+Some Windows behaviours wardbook relies on are not documented by Microsoft; the design documents mark them "Seen" when the test machine showed them, and UNVERIFIED otherwise.
 
 ## What it deliberately does not do
 
@@ -50,7 +49,7 @@ Windows 11 (controls target Pro; App Control audit needs 24H2); 64-bit Python, b
 
 ## Quick start
 
-Synthetic data; touches only the folder you name. Run these from the root of a copy of this repository (**Code > Download ZIP**, or `git clone`). The release file `wardbook-0.1.0.tar.gz` holds the program and its install scripts, without `fixtures`, `tests` and these documents.
+Synthetic data; touches only the folder you name. Run these from the root of a copy of this repository (**Code > Download ZIP**, or `git clone`). The release file `wardbook-0.1.1.tar.gz` holds the program and its install scripts, without `fixtures`, `tests` and these documents.
 
 ```powershell
 python -B -m wardbook init .wardbook-demo

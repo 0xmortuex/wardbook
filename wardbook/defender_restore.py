@@ -17,7 +17,7 @@ Sources (read 2026-12-01):
   https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus
   "MpCmdRun.exe -Restore -ListAll" in an elevated Command Prompt shows all quarantined files:
   https://learn.microsoft.com/en-us/defender-endpoint/restore-quarantined-files-microsoft-defender-antivirus
-UNVERIFIED until a Windows test machine runs it (Microsoft documents none of these):
+Microsoft documents none of these (seen or still UNVERIFIED: design/windows-controls.md):
   the text -Restore -ListAll prints (assumed: a line "ThreatName = <name>", then indented lines
   "<kind>:<path> quarantined at <time>"), its language on a non-English Windows and its encoding when redirected;
   that a listed name never contains a line feed (a name with one could forge listing lines: such an entry then shows

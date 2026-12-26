@@ -100,8 +100,8 @@ function Write-Step([string]$Text) { Write-Host "[wardbook] $Text" }
 # The SIDs of a local group's members, as in Install-Wardbook.ps1 (the reasons for ADSI are given there): the group is
 # given by SID and Windows is asked for its localized name. The group can hold a member Windows cannot name (a deleted
 # account). Verified on the test machine (Windows 11 build 26300.9457) for a member without a name and for the
-# registered service; UNVERIFIED (stage 11, rows 11 and 13): a Windows in another language, and a member that is a
-# domain or a Microsoft account. A member whose SID cannot be read is an error.
+# registered service, and on a German Windows 11 for the registered service; UNVERIFIED (row 11.21): a member that is
+# a domain or a Microsoft account. A member whose SID cannot be read is an error.
 function Get-GroupMemberSids([string]$GroupSid) {
     $account = (New-Object Security.Principal.SecurityIdentifier -ArgumentList $GroupSid).Translate([Security.Principal.NTAccount]).Value
     $short = $account.Substring($account.IndexOf([char]92) + 1)
@@ -474,6 +474,21 @@ foreach ($entry in (Get-TreeEntries $CodeRoot)) {
 if ($RemoveData) {
     foreach ($dir in @($JournalDir, $ConfigDir)) { if ([IO.Directory]::Exists($dir)) { $null = Get-TreeEntries $dir } }  # refuses links
 }
+
+# Windows does not delete a folder that is the current folder of a program. Started from a console inside a folder this
+# run removes, the uninstall used to stop at the end, half done, so that is refused here, before anything is changed.
+# Only this run is looked at (a console hands its folder on to the script it starts); another window is not seen.
+function Assert-OutsideRemovedFolders([string[]]$Current, [string[]]$Removed) {
+    foreach ($place in $Current) {
+        foreach ($folder in $Removed) {
+            if (Test-Inside ([IO.Path]::GetFullPath($place).TrimEnd('\')) $folder) {
+                throw "Refusing: this console is in $place, and this run removes $folder. Windows does not delete a folder that is in use. Nothing was changed. Type cd \ and press Enter, then run the same command again."
+            }
+        }
+    }
+}
+$removedFolders = @($CodeRoot) + @($panel + $(if ($RemoveData) { $data }) | Where-Object { $_ } | ForEach-Object { [string]$_.path })
+Assert-OutsideRemovedFolders @([Environment]::CurrentDirectory, (Get-Location -PSProvider FileSystem).ProviderPath) $removedFolders
 
 $service = Get-CimInstance -ClassName Win32_Service -Filter "Name='$ServiceName'"
 $manage = [IO.Path]::Combine($PSScriptRoot, 'Manage-WardbookService.ps1')

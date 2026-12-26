@@ -4,22 +4,22 @@ Two scripts in `deploy\windows`, run from an elevated **Windows PowerShell 5.1**
 
 ## Get the release
 
-1. From the release page, download the attached file `wardbook-0.1.0.tar.gz`. Do not take GitHub's own "Source code (tar.gz)": it can have the same name, but it is another file.
+1. From the release page, download the attached file `wardbook-0.1.1.tar.gz`. Do not take GitHub's own "Source code (tar.gz)": it can have the same name, but it is another file.
 2. In an elevated Windows PowerShell, in the folder of the download, copy the file to a new administrator-only folder and read its hash:
 
    ```powershell
    $folder = "$env:ProgramFiles\WardbookRelease"
    New-Item -ItemType Directory $folder
-   Copy-Item .\wardbook-0.1.0.tar.gz $folder
-   (Get-FileHash "$folder\wardbook-0.1.0.tar.gz" -Algorithm SHA256).Hash
+   Copy-Item .\wardbook-0.1.1.tar.gz $folder
+   (Get-FileHash "$folder\wardbook-0.1.1.tar.gz" -Algorithm SHA256).Hash
    ```
 
 3. Compare the hash with the one in the release notes. Stop if it differs.
 4. Unpack it there:
 
    ```powershell
-   & "$env:SystemRoot\System32\tar.exe" -xf "$folder\wardbook-0.1.0.tar.gz" -C $folder
-   $release = "$folder\wardbook-0.1.0"
+   & "$env:SystemRoot\System32\tar.exe" -xf "$folder\wardbook-0.1.1.tar.gz" -C $folder
+   $release = "$folder\wardbook-0.1.1"
    ```
 
 Set `$release` again in every new console. Do not use `%ProgramFiles%\Wardbook`: the installer creates that folder itself. A copy of this repository in an administrator-only folder also works as `$release`.
@@ -33,7 +33,7 @@ The download holds neither these guides nor the example configuration. Where the
 3. `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release\deploy\windows\Install-Wardbook.ps1" -Source $release -Python 'C:\Program Files\Python313\python.exe' -WhatIf`
 4. Run the same command again without `-WhatIf` and with `-RestorePointSequence N`.
 5. Make the configuration, its signature and the signers file ([below](#the-key-the-signers-file-and-the-signature)) and copy the three files into `%ProgramData%\Wardbook\config`. Then run the command of step 3 again with `-Upgrade` added, and after it the command of step 4 with `-Upgrade` and `-Start` added. The installer registers the service, adds it to the group Event Log Readers, sets its start type to Automatic and starts it. After the first start it can take about two minutes until the panel shows data. To open it, press **Win+R**, paste `%ProgramFiles%\Wardbook\scripts\Open-WardbookPanel.cmd` and press Enter; the path does not work like this in a PowerShell window. Do not register with `Manage-WardbookService.ps1` by hand: that leaves out the group and the start type.
-6. Test the undo: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release\deploy\windows\Uninstall-Wardbook.ps1" -WhatIf`, then the same command with `-RestorePointSequence N` instead of `-WhatIf`. Do not start it from a console that is inside `%ProgramFiles%\Wardbook`: Windows cannot delete a folder that is in use, and the uninstall then stops half-way. Check that the journal and configuration are still there, then that the code, service, shortcut and panel folder are gone. Run a fresh install again: it must keep the journal and configuration and say so. Restore the snapshot and repeat with `-RemoveData`.
+6. Test the undo: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$release\deploy\windows\Uninstall-Wardbook.ps1" -WhatIf`, then the same command with `-RestorePointSequence N` instead of `-WhatIf`. It refuses to start from a console that is inside a folder it removes. Close other windows that are open in `%ProgramFiles%\Wardbook` too: it cannot see those, Windows does not delete a folder that is in use, and the uninstall would stop half-way. Check that the journal and configuration are still there, then that the code, service, shortcut and panel folder are gone. Run a fresh install again: it must keep the journal and configuration and say so. Restore the snapshot and repeat with `-RemoveData`.
 
 ## Then the real PC
 
@@ -112,24 +112,32 @@ ssh-keygen -Y sign -f wardbook-owner -n wardbook-config-v1 wardbook.toml
 
 Set a passphrase when the first command asks for one. The last command writes `wardbook.toml.sig`; delete the old signature and sign again after every change to `wardbook.toml`. Never store the private key `wardbook-owner` on the PC's own drive.
 
-## UNVERIFIED (not confirmed in Microsoft documentation)
+## Not documented by Microsoft
+
+The scripts rely on these points. Microsoft's documentation does not confirm them.
+
+**Seen working** on the Windows 11 test machines (one English, one German), where the scripts check the result or stop:
 
 - `Get-ScheduledTask` reports a missing task with the error category `ObjectNotFound` (any other failure stops the run).
 - `Export-ScheduledTask` gives a definition back as it was registered, apart from registration facts, defaults and the form of the account name (the read-back refuses anything else).
 - An administrator may register an `InteractiveToken` task for another local account without its password.
-- The repetition of the registration trigger runs until the next restart of Windows, and a start without a signed-in account has no effect.
 - Ending the environment's `pythonw.exe` also ends the base interpreter it started, and passes its exit code on.
+- The service needs no entry on the data folder, also for a start by Windows at boot.
 - The virtual account is in Users (not relied on: it is granted by SID).
-- The service needs no entry on the data folder: seen on the test machine, also for a start by Windows at boot. UNVERIFIED: a journal rotation, and a machine whose policy takes "Bypass traverse checking" from services.
 - An elevated administrator may set Administrators as owner at creation (read-back catches a refusal).
 - Files made by the elevated `venv` step are owned by Administrators (checked afterwards).
-- `WScript.Shell` `CreateShortcut` is documented only on legacy pages.
 - Copied files take the folder's inherited permissions; moved files keep their own.
 - The uninstaller can delete its own copy while running.
 - Importing modules with `$WhatIfPreference = $false` in a child scope keeps them loaded and silences "Set Alias".
 - Setting `$env:PSModulePath` inside the running script governs later module discovery in that session (the modules are also imported by full path, so the cmdlets used come from the system folders either way).
-- Replacing `snapshot.js` (`os.replace`) needs only create-files on the folder and delete on the two files, not delete-child. Seen working on the test machines, also as the service.
-- The `venv` step and journal initialization need no environment variable beyond `SystemRoot`, `windir`, `SystemDrive`, `ComSpec` and `PATH` (the `venv` step was tested unelevated with that environment).
-- `python -I -S -B -m venv` makes a working environment (reported working by the reviewer; the environment it makes is checked afterwards either way).
-- `[project] license = "Apache-2.0"` and `[project] license-files` need setuptools 77 or newer, so that is the declared minimum. The 0.1.0 package was built that way.
+- Replacing `snapshot.js` (`os.replace`) needs only create-files on the folder and delete on the two files, not delete-child.
+- The `venv` step and journal initialization need no environment variable beyond `SystemRoot`, `windir`, `SystemDrive`, `ComSpec` and `PATH`, and `python -I -S -B -m venv` makes a working environment (checked afterwards).
+
+**UNVERIFIED:**
+
+- The repetition of the registration trigger runs until the next restart of Windows, and a start without a signed-in account has no effect.
+- The service needs no entry on the data folder: a journal rotation, and a machine whose policy takes "Bypass traverse checking" from services.
+- `WScript.Shell` `CreateShortcut` is documented only on legacy pages. The installer has not made the shortcut on any machine tried so far: it skipped it each time, because normal users could change that Start Menu folder.
 - `CreateDirectory(path, security)` returns without error when the folder already exists, which is why every new folder is read back before it is recorded.
+
+`[project] license = "Apache-2.0"` and `[project] license-files` need setuptools 77 or newer, so that is the declared minimum.

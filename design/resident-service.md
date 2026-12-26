@@ -190,7 +190,7 @@ It needs the service status file, and it refuses while the service runs, because
 
 ## Ubuntu
 
-Unpack the release as a normal user, not as root. The 0.1.0 file was built on Windows and marks its files as writable by everyone; `tar` run by root keeps that. If you must unpack as root, use `tar --no-same-permissions` with `umask 022`.
+Unpack the release as a normal user, not as root. (The 0.1.0 file marked its files as writable by everyone, which `tar` run by root keeps. Since 0.1.1 only the owner may write.)
 
 The unit expects a dedicated existing `wardbook` account, an environment under `/opt/wardbook/venv`, configuration and signers under `/etc/wardbook` and an initialized journal under `/var/lib/wardbook/journal`. It restricts filesystem writes to the working state and private temporary directory. Add an administrator-owned unit drop-in with specific `ReadWritePaths=` entries for approved mounted backup repositories. Provision source read permissions separately. auditd writes `/var/log/audit/audit.log` readable by root only unless `log_group` is set: put `log_group = wardbook` in `/etc/audit/auditd.conf` and restart auditd before registering. Take the volume/configuration snapshot required by the deployment plan before registering the unit. [Unit definition](../deploy/linux/wardbook-audit.service) · [Registration and removal script](../deploy/linux/manage-service.sh)
 

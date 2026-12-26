@@ -1,5 +1,5 @@
 {
-  "commit_time_utc": "2026-12-25T13:56:48Z",
+  "commit_time_utc": "2026-12-26T09:41:33Z",
   "files": [
     {
       "bytes": 88,
@@ -17,9 +17,9 @@
       "sha256": "8b7b37edfdacc69de60ba290d7490b3212e8cd9f69ef17c8aea8b0b5ff175571"
     },
     {
-      "bytes": 850,
+      "bytes": 1715,
       "path": "CHANGELOG.md",
-      "sha256": "9108bf5c45ddf988bc9b26585a5b1676d2f3daededd7f1b524bbd21fe4292528"
+      "sha256": "16f76362c00079a3db23e299765d91aaefc6cad2ca36c512903b784d4a8068c6"
     },
     {
       "bytes": 1845,
@@ -32,9 +32,9 @@
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
     },
     {
-      "bytes": 10586,
+      "bytes": 10731,
       "path": "LIMITS.md",
-      "sha256": "3296f19a63003e63ce2ab2ec3c4acb4ebbff2693d7742a354f8f29b1bdc07ed1"
+      "sha256": "b1039dd2b58bfdba1cc8c5776b728d44b3c4e7ab51c541341e2af98b4cc4757b"
     },
     {
       "bytes": 1596,
@@ -47,9 +47,9 @@
       "sha256": "0f34270eaa3ed394b834424590a7084c053dac76c7ee84b2e1024463c47e4403"
     },
     {
-      "bytes": 20178,
+      "bytes": 19946,
       "path": "README.md",
-      "sha256": "72e3af46bfcfd7b0901d01a394dffef91921c888f4994c6e267b4fc4afbc1d7f"
+      "sha256": "45198d6b0e3a64979de17f1f08d2cb0100acb006fa7bada707cc5c5d45f45969"
     },
     {
       "bytes": 2075,
@@ -77,29 +77,29 @@
       "sha256": "d9517241fc68eb254a5060cf3291bc2816af1dac7c47b2168d3a12e9b657dba0"
     },
     {
-      "bytes": 131376,
+      "bytes": 131383,
       "path": "deploy/windows/Install-Wardbook.ps1",
-      "sha256": "be953a9e59f6ef5de1937ce23d5eb97f6c1094217cec0d80c93ea9c53b3ce1f5"
+      "sha256": "0073333ec32505a76ac96e40bb963659551499db09b83ec62b82729724a536cc"
     },
     {
-      "bytes": 26795,
+      "bytes": 26800,
       "path": "deploy/windows/Manage-WardbookService.ps1",
-      "sha256": "8fa0e5014a2e50d7edc800f041e08a28b8ed90b3449875c54b19836c0a9227fb"
+      "sha256": "68e3595eec8a9ccb92b6346ffb502f35f5afdb1275d2c1b44eeab71c7b20f929"
     },
     {
-      "bytes": 14473,
+      "bytes": 14820,
       "path": "deploy/windows/RECOVERY-CARD.txt",
-      "sha256": "349e0437c867a8cd83c3a4990556a61676d462f25ae567165bc02839eb5f2305"
+      "sha256": "01a164b372fadb2711f4866192b9500a7dbb16f4b838934e906c3bf60f80c59d"
     },
     {
-      "bytes": 56739,
+      "bytes": 57856,
       "path": "deploy/windows/Uninstall-Wardbook.ps1",
-      "sha256": "40aaed28903abcefc0bc265d0117e29657f77267401e25cde3c273956b3f02ae"
+      "sha256": "930ddcf639b049c88faaa5db575276af01094b4ad4798a90d1b1f65f97101216"
     },
     {
-      "bytes": 24000,
+      "bytes": 24594,
       "path": "design/app-control-audit.md",
-      "sha256": "a31a2b62ac6b65caa831d1a6ee7736ef7111810bc9f63aeee1732f4b25918aeb"
+      "sha256": "b89cd71da2b8e82fd9e2f63699b683c51271b4f036dfe5c5f7828975a589eb42"
     },
     {
       "bytes": 5803,
@@ -122,9 +122,9 @@
       "sha256": "08384ae683045329c7bb314e90cd6b0e85b9067160771de422a7ce5a43e720d9"
     },
     {
-      "bytes": 18428,
+      "bytes": 18649,
       "path": "design/install.md",
-      "sha256": "38073dad094edc2305c15949d2ddbd005c641785b5738b2c32e5e73e97068772"
+      "sha256": "d8305168390c97e15f85ba0f8c5e89ff6f5b72ba47ad12ec085338980f3ab860"
     },
     {
       "bytes": 8064,
@@ -137,9 +137,9 @@
       "sha256": "c24aba21494ee15c7db914e07df037a991232c33535c84465c08ab899b8d01cf"
     },
     {
-      "bytes": 28169,
+      "bytes": 28108,
       "path": "design/resident-service.md",
-      "sha256": "edf25ef18d6539ede8e5187b86557a53a937ad14669d7a97ef6285c6912e7da7"
+      "sha256": "100647063b8f69f7661a92395d2ce538c8451eb11759739fb636c9c036be5f4e"
     },
     {
       "bytes": 11448,
@@ -152,9 +152,9 @@
       "sha256": "df501e880bc2167624a919ea5afb71eb5b26f86ed413810ccf4599372a22f8af"
     },
     {
-      "bytes": 85517,
+      "bytes": 87160,
       "path": "design/windows-controls.md",
-      "sha256": "f6179c8b2b71d77f2968524c59a9e27330e63549e75d1e37737d93e7f004a103"
+      "sha256": "e3a0240e65e787c33cef0fffba0080ad84338a62d0405981e5bf453cbaf3af64"
     },
     {
       "bytes": 183,
@@ -177,9 +177,9 @@
       "sha256": "b4da88842da52cf6ce1b49b927cb0572ae71b30c0265c2f0320750b3cf209538"
     },
     {
-      "bytes": 84323,
+      "bytes": 84255,
       "path": "panel/SNAPSHOT.md",
-      "sha256": "08139b53abcd971625502cca52357e758cd6b5b0957ca2cc8d55cbd63b030f62"
+      "sha256": "ad46a328b1727d838ad6c12be5ffadddd8e5c8b56ba89ad7b50866b0601c665d"
     },
     {
       "bytes": 1263,
@@ -234,7 +234,7 @@
     {
       "bytes": 800,
       "path": "pyproject.toml",
-      "sha256": "ca5e59db602368d95fa8a3a14acdec2bae8c80edc89da2eb77efb80d894af311"
+      "sha256": "aea07b926308128ff61cc0210535f6462d99a8a20d119e8d205ad27e9d65f392"
     },
     {
       "bytes": 174982,
@@ -252,9 +252,9 @@
       "sha256": "98054f02eb7ea61c22ceac72d11bf8e0b7cd13e97a11a5a4d09bad8464f143c8"
     },
     {
-      "bytes": 428844,
+      "bytes": 429168,
       "path": "tests/test_controls.py",
-      "sha256": "de4e510cf949c0454f2ac9c59a368451f11f67088167dad4a397e9ecda55d99a"
+      "sha256": "c35073a8ed4af6b082d163d1e8ad78a65b08301754eba5f1a492c06be3644180"
     },
     {
       "bytes": 2455,
@@ -282,9 +282,9 @@
       "sha256": "85d38a7b417d8acd95f00fd60aa477c92c5d836b33e8cdf846a3f3e6ac00e94d"
     },
     {
-      "bytes": 34896,
+      "bytes": 36276,
       "path": "tests/test_integrity_inventory.py",
-      "sha256": "646c83d470c2094ad2dc76e62548bc1dd5f74b635946256264fa4c8b6a92e87d"
+      "sha256": "508dd2c259c2d5b628df430f473b6e0514ff8291603e041d2d5f81e91b442e75"
     },
     {
       "bytes": 44659,
@@ -332,9 +332,9 @@
       "sha256": "92172a3defd85b334210b7285ee144118e1eeb5fb602f799224e329f6e10031a"
     },
     {
-      "bytes": 144486,
+      "bytes": 146844,
       "path": "tests/test_packaging.py",
-      "sha256": "c447746fac62f74543b92c852f5ba8944d595af902f35757030b5be6b40ad8b3"
+      "sha256": "66f669bf0b1629aabd93a4416006490925a0cbf6be9604aec47405e441cd2105"
     },
     {
       "bytes": 24366,
@@ -457,9 +457,9 @@
       "sha256": "d0283a66c5e458f52d137def6f9bba1f7a8fde72ccf854c6cd5c7eb5d1904123"
     },
     {
-      "bytes": 25904,
+      "bytes": 25909,
       "path": "wardbook/defender_restore.py",
-      "sha256": "f3a0484095c41907bdbebd18124461931a6e40c0e05afd9c7cc8dd3ab1cf793c"
+      "sha256": "1ff6012c1fb503c951464cd1b1c468518930a521f1c45c0580d8f56e0f7808a5"
     },
     {
       "bytes": 14199,
@@ -477,9 +477,9 @@
       "sha256": "b34842dfa2da47c72531adc9af6e2cabc356fb025fc418160701029358d89c36"
     },
     {
-      "bytes": 8358,
+      "bytes": 8483,
       "path": "wardbook/inventory.py",
-      "sha256": "cf27733dfed44914f31682f83607107ea91a3a3b5f3630d8efa2958fe6834fa7"
+      "sha256": "9fd2b21a68df895e035704641c1f2bd288a40d1ce4dbec173ef36bf52254a1c6"
     },
     {
       "bytes": 5302,
@@ -517,9 +517,9 @@
       "sha256": "47c79348cf18d5105d597dacbea33eada61b437d32aa6d599bafd2b21280de0b"
     },
     {
-      "bytes": 22962,
+      "bytes": 22927,
       "path": "wardbook/posture.py",
-      "sha256": "ef3406eec3374ee8d2d8552a4e816ef17bb22db125f7764d7403a963aac94306"
+      "sha256": "0bfe4c59d0aff4fad0052834c751f0c8f568a82d803f36c36930ed220c8f7798"
     },
     {
       "bytes": 11033,
@@ -537,14 +537,14 @@
       "sha256": "22446ad276628e74ad2a62fd3a4c654f8b405a2e2eb71287330d4cbe008e5c51"
     },
     {
-      "bytes": 112537,
+      "bytes": 112559,
       "path": "wardbook/snapshot.py",
-      "sha256": "8c15a310b74ff3398309e31e1f93ccf9b04d064d73c7681991022c400d443472"
+      "sha256": "869180b125bd4f340cf477cbbc3dc1e775a67c36b7832d50d17fffd43de1995b"
     },
     {
-      "bytes": 184822,
+      "bytes": 185104,
       "path": "wardbook/windows_controls.py",
-      "sha256": "1d4305169e47ad5ad1d258110e13089b7211300412d6a510d623180778b97220"
+      "sha256": "10097f5c294de8905cf9365160bfcf38c6acd6ad59b3221ff4278d8f6bacdb22"
     },
     {
       "bytes": 4817,
@@ -573,5 +573,5 @@
     }
   ],
   "modified_since_commit": [],
-  "source_commit": "404a7dd90bbe6ecf15f8534bcfad3e55afeca210"
+  "source_commit": "458e72be8628a7ccdd6ec99632fe816e66dac365"
 }

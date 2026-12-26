@@ -8,6 +8,7 @@ import tempfile
 from . import journal
 from .codec import Invalid, canonical, parse, sha, timestamp, utc_now
 from .events import field, ident, normalize
+from .windows_controls import powershell
 
 MAX_SNAPSHOT = 32 * 1024 * 1024
 
@@ -37,19 +38,19 @@ def registry_packages(hive, view):
 
 
 def appx_packages():
-    exe = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"
-    script = ("$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); "
-              "$p=@(Get-AppxPackage | Select-Object PackageFamilyName,ResourceId,Name,@{n='Version';e={$_.Version.ToString()}},Architecture); "
-              "ConvertTo-Json -InputObject $p -Compress")
-    result = subprocess.run([exe, "-NoProfile", "-NonInteractive", "-Command", script],
-                            capture_output=True, timeout=90, check=True)
-    entries = {}
-    for row in parse(result.stdout):
+    rows = powershell("$p=@(Get-AppxPackage | Select-Object PackageFamilyName,ResourceId,Name,@{n='Version';e={$_.Version.ToString()}},Architecture); "
+                      "ConvertTo-Json -InputObject $p -Compress")
+    found = {}
+    for row in rows:
         key = "/".join([row["PackageFamilyName"], str(row["Architecture"]), row.get("ResourceId") or ""])
-        if key in entries:
+        name, versions = found.setdefault(key, (row["Name"], []))
+        if name != row["Name"] or row["Version"] in versions:
             raise Invalid("ambiguous AppX registration")
-        entries[key] = {"package": row["Name"], "version": row["Version"]}
-    return entries
+        versions.append(row["Version"])
+    # Windows keeps several versions of one framework package side by side. One entry lists them all, so that a version
+    # that comes or goes is a change of that package and its key stays the one earlier snapshots used.
+    return {key: {"package": name, "version": ", ".join(sorted(versions, key=lambda v: [int(n) for n in v.split(".")]))}
+            for key, (name, versions) in found.items()}
 
 
 def debian_packages():

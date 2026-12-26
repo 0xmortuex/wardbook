@@ -1056,6 +1056,9 @@ class RestartControlsUnitTest(unittest.TestCase):
         self.assertEqual(1, len(re.findall(r"(?m)^reg ", card)))  # Microsoft's command, and none of the card's own
         self.assertIn("UNTESTED. Every step in sections 4 and 5 is Microsoft's", card)
         self.assertIn("The wardbook project has run NONE\r\nof them", card)
+        # Every wardbook command starts the installed Python by its full path: a bare "python" need not be that one.
+        self.assertEqual(2, card.count('& "C:\\Program Files\\Wardbook\\venv\\Scripts\\python.exe" -I -B\r\n        -m wardbook control-'))
+        self.assertIsNone(re.search(r"(?m)^\s*python\b", card))
         flat = " ".join(card.split())
         for said in ("The tool is NOT a way back for a PC that does not start.",
                      "The wardbook project will test exactly this step (Microsoft's step 3, from Windows RE, after a memory "

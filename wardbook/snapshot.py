@@ -20,7 +20,7 @@ first answer, the block is unknown with the reason. Refresh plan (every / after 
   first choice when it answers (it adds method and key protectors), 15 min / 1 h / 1 h, so a service account that is
   refused starts that child process once an hour at most;
   A failed shell BitLocker, policy or membership read is journaled once (panel_read_failed) until it reads again.
-  UNVERIFIED: none of these reads has run yet as NT SERVICE\\WardbookAudit in session 0;
+  As NT SERVICE\\WardbookAudit in session 0 the account reads work and the shell gave no value (test machine);
 - hardening controls (the summary of the control ledger, then windows_controls.read and observation for each catalog
   item, about 20 PowerShell runs): 30 min / 15 min / 2 h; each item keeps its own verified time;
 - custody receipts (one signature check per receipt not seen before): 5 min / 2 min / 30 min;

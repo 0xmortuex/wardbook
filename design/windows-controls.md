@@ -95,16 +95,16 @@ Rollback has the same gates as for the other controls. It doesn't refuse because
 
 The plan notice also states the tamper protection state. Nothing confirms that tamper protection guards these four, so Wardbook doesn't refuse because of it. If Windows ignores a write, the readback mismatch is journaled. That happens after the restore point and the intent entry, and apply stops.
 
-UNVERIFIED. Every control has since been applied and rolled back in a test machine, but these single points were not each checked there:
+Every control has since been applied and rolled back in the project's test machine (Windows 11, English). A point that ends in "Seen" was observed there; every other point is UNVERIFIED:
 
 - That `Remove-MpPreference -EnableNetworkProtection` deletes the local value and leaves the effective value at 0.
-- That Set-MpPreference writes that documented local value.
+- That Set-MpPreference writes that documented local value. Seen.
 - Whether Defender re-applies a stored value that still holds the applied value after a rollback restored the effective value.
-- The restart rule ("What counts as a restart" above). Measured in the guest: the start event (Kernel-General 12) after a clean restart, that a pause doesn't rewrite it, and that a pause moves `LastBootUpTime` by its length without a restart. Observed on one Windows 11 build (not the guest), for small corrections only: a clock change writes neither event. Assumed, not observed: a sleep, or a large clock correction, writes neither. Not observed in the guest yet: that the boot type event (Kernel-Boot 27) is written at every start, close to the start event, and reads 0 after Restart; if it doesn't, every observation that needs a restart is refused, so check row 5.9 first. From memory, not observed: boot type 1 for the start after Shut down with Fast Startup and 2 for a wake from hibernation, and that Restart always makes a full start. Unknown: which events and which boot time a Fast Startup start gives (the guest's firmware supports no hibernation), and whether a sleep on a physical PC moves `LastBootUpTime` as the pause did.
-- That the Wininit event 12 which shows LSASS started protected carries a time not earlier than the operating-system start event of the same start. The LSA observation counts it from that event (it counted from `LastBootUpTime` before, which moves), and refuses to answer when the System log gives no start event: planning, apply and `control-observe` stop on that, and a rollback is recorded with the provider state as not observed ("Export, recovery and limits").
-- What Get-MpPreference returns for a PUA value nobody set.
+- The restart rule ("What counts as a restart" above). Measured in the guest: the start event (Kernel-General 12) after a clean restart, that a pause doesn't rewrite it, and that a pause moves `LastBootUpTime` by its length without a restart. Observed on one Windows 11 build (not the guest), for small corrections only: a clock change writes neither event. Assumed, not observed: a sleep, or a large clock correction, writes neither. Seen in the guest since: after Restart the boot type event (Kernel-Boot 27) is written within a thousandth of a second of the start event and reads 0. On a PC where it doesn't, every observation that needs a restart is refused (row 5.9). From memory, not observed: boot type 1 for the start after Shut down with Fast Startup and 2 for a wake from hibernation, and that Restart always makes a full start. Unknown: which events and which boot time a Fast Startup start gives (the guest's firmware supports no hibernation), and whether a sleep on a physical PC moves `LastBootUpTime` as the pause did.
+- That the Wininit event 12 which shows LSASS started protected carries a time not earlier than the operating-system start event of the same start. The LSA observation counts it from that event (it counted from `LastBootUpTime` before, which moves), and refuses to answer when the System log gives no start event: planning, apply and `control-observe` stop on that, and a rollback is recorded with the provider state as not observed ("Export, recovery and limits"). Seen: after the restart that followed the apply there was one such event since the start event; after the rollback and a restart, none.
+- What Get-MpPreference returns for a PUA value nobody set. Seen on one fresh installation: 2.
 - That the Policy Manager value names equal the CSP node names (Microsoft documents this only for EnableNetworkProtection).
-- That none of the four is tamper-protected.
+- That none of the four is tamper-protected. Seen for network protection, cloud block level and controlled folder access: rolled back with tamper protection on.
 
 [Settings sources and precedence](https://learn.microsoft.com/en-us/defender-endpoint/troubleshoot-settings) · [Network protection](https://learn.microsoft.com/en-us/defender-endpoint/enable-network-protection) · [Policy CSP - Defender](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-defender) · [Controlled folder access modes](https://learn.microsoft.com/en-us/defender-endpoint/controlled-folder-access-overview) · [PUA defaults](https://learn.microsoft.com/en-us/defender-endpoint/detect-block-potentially-unwanted-apps-microsoft-defender-antivirus) · [Remove-MpPreference](https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference)
 
@@ -424,60 +424,60 @@ An elevated `control-plan`, `control-apply`, `control-rollback`, `control-observ
 
 ### UNVERIFIED
 
-The exclusion and one restore have since worked in a test machine. The single points below were not each checked there.
+The exclusion and one restore have since worked in the project's test machine (Windows 11, English). A point that ends in "Seen" was observed there; every other point is UNVERIFIED.
 
-**Test this first, on the test machine, in the display language the target PC uses:** run `MpCmdRun.exe -CheckExclusion -Path` for an excluded folder and for a folder that is not excluded, and note the exit code and the exact text on both streams. Wardbook needs the English words "is excluded" and "is not excluded". A Defender tool that prints them in another language makes every answer "no answer". Then every apply ends in apply_unconfirmed, every rollback in rollback_unconfirmed, and `defender-restore` refuses every time, so the whole feature is unusable on that PC. Nothing wrong is recorded in that case; it just never completes. Microsoft's documentation gives the English words and does not say whether they are translated.
+**Test this first in the display language the target PC uses** (seen in English only: both sentences, exit codes 0 and 1): run `MpCmdRun.exe -CheckExclusion -Path` for an excluded folder and for a folder that is not excluded, and note the exit code and the exact text on both streams. Wardbook needs the English words "is excluded" and "is not excluded". A Defender tool that prints them in another language makes every answer "no answer". Then every apply ends in apply_unconfirmed, every rollback in rollback_unconfirmed, and `defender-restore` refuses every time, so the whole feature is unusable on that PC. Nothing wrong is recorded in that case; it just never completes. Microsoft's documentation gives the English words and does not say whether they are translated.
 
 The control:
 
-- The JSON the read script prints, for no entry, one entry and several.
-- What Get-MpPreference returns when the list is hidden (assumed: an entry that is no path, such as one that starts with "N/A"), and what a non-administrator gets.
-- That Add-MpPreference stores the entry spelled as given, and that Remove-MpPreference with the same spelling removes it.
-- That Defender compares exclusion paths ignoring letter case and a trailing backslash.
-- The Group Policy value names `DisableLocalAdminMerge`, `HideExclusionsFromLocalAdmins`, `HideExclusionsFromLocalUsers`, and the Policy Manager value names.
-- That `TPExclusions` is absent or 0 on an unmanaged PC with tamper protection on, and that the exclusion then takes effect without a restart.
-- That the `defender-exclusion` alert fires after the apply.
-- That `MpCmdRun -CheckExclusion -Path` exits 0 for excluded and 1 for not excluded, answers within 60 seconds, changes nothing, and gives the new answer at once after Add-MpPreference and Remove-MpPreference. If it behaves differently, every apply and rollback ends unconfirmed. That is the safe direction.
+- The JSON the read script prints, for no entry, one entry and several. Seen.
+- What Get-MpPreference returns when the list is hidden (assumed: an entry that is no path, such as one that starts with "N/A"), and what a non-administrator gets. Seen: "N/A: Administrators are not allowed to view exclusions", and for a non-administrator "N/A: Must be an administrator to view exclusions".
+- That Add-MpPreference stores the entry spelled as given, and that Remove-MpPreference with the same spelling removes it. Seen.
+- That Defender compares exclusion paths ignoring letter case and a trailing backslash. Seen.
+- The Group Policy value names `DisableLocalAdminMerge`, `HideExclusionsFromLocalAdmins`, `HideExclusionsFromLocalUsers`, and the Policy Manager value names. Seen: the three Group Policy names. Not the Policy Manager names.
+- That `TPExclusions` is absent or 0 on an unmanaged PC with tamper protection on, and that the exclusion then takes effect without a restart. Seen.
+- That the `defender-exclusion` alert fires after the apply. Seen: the apply was counted into an alert that was already open; a first raise was not shown.
+- That `MpCmdRun -CheckExclusion -Path` exits 0 for excluded and 1 for not excluded, answers within 60 seconds, changes nothing, and gives the new answer at once after Add-MpPreference and Remove-MpPreference. If it behaves differently, every apply and rollback ends unconfirmed. That is the safe direction. Seen, with one difference: with tamper protection on, the tool once still said "not excluded" right after Add-MpPreference and "excluded" when asked again about 4 minutes later; an apply then ends unconfirmed.
 - That the tool prints the English words "is excluded" and "is not excluded" on every Windows display language (the first test, above). The words are required. On a Windows where the tool prints other words, every answer is "no answer": an apply ends in apply_unconfirmed and a rollback in rollback_unconfirmed, never in a wrong record.
-- The encoding of that output, and which stream it is written to. UTF-8 and UTF-16 (with a byte order mark, or recognised by NUL bytes) are read, from standard output and standard error.
+- The encoding of that output, and which stream it is written to. UTF-8 and UTF-16 (with a byte order mark, or recognised by NUL bytes) are read, from standard output and standard error. Seen: one of the forms read here.
 - That exit code 0 with no output at all (zero bytes on both streams) means "excluded". It is taken so; exit code 1 with no output is not taken as "not excluded". A tool that prints only a line end or a byte order mark with exit code 0 gives "no answer".
-- That the tool, asked before `Remove-MpPreference` while the entry is listed, says "excluded". If it gives no answer then, the rollback needs a second run; if it says "not excluded" then, the rollback stays unconfirmed.
-- That, with a parent-folder exclusion in place, the tool says "excluded" for the folder. A rollback then stays unconfirmed until that entry is gone.
+- That the tool, asked before `Remove-MpPreference` while the entry is listed, says "excluded". If it gives no answer then, the rollback needs a second run; if it says "not excluded" then, the rollback stays unconfirmed. Seen.
+- That, with a parent-folder exclusion in place, the tool says "excluded" for the folder. A rollback then stays unconfirmed until that entry is gone. Seen: the tool's answer; no rollback was run in that state.
 - That the Platform folder names order as version numbers.
 
 The folder:
 
-- That `GetDriveTypeW` returns 3 for an internal disk and another value for USB sticks, network, RAM and CD drives. An external USB hard disk commonly reports 3 as well and is not told apart; the access checks still apply to it.
-- That `os.path.realpath` returns the path unchanged for a real folder, and another path for a junction, a substituted drive and an 8.3 name.
-- That the creation line runs in an elevated Windows PowerShell 5.1 and produces a folder the checks accept: that an elevated administrator may name the Administrators group as owner at creation, and that the access list is applied in the same call. Checked without touching the disk: the overload exists in Windows PowerShell 5.1, the SDDL text parses to a protected list with the three entries, and `throw` stops the rest of the line. Not run for real.
+- That `GetDriveTypeW` returns 3 for an internal disk and another value for USB sticks, network, RAM and CD drives. An external USB hard disk commonly reports 3 as well and is not told apart; the access checks still apply to it. Seen: 3 for the internal disk, 4 for a network drive. A substituted drive also gives 3; the next check refuses it.
+- That `os.path.realpath` returns the path unchanged for a real folder, and another path for a junction, a substituted drive and an 8.3 name. Seen.
+- That the creation line runs in an elevated Windows PowerShell 5.1 and produces a folder the checks accept: that an elevated administrator may name the Administrators group as owner at creation, and that the access list is applied in the same call. Seen: the folder gets that owner and the three entries, protected, and the check accepts it.
 - That the creation line fails with a clear error in PowerShell 7, where the .NET overload does not exist.
-- That, when a folder above the trusted folder is missing too, the line creates each of them with the same owner and access list.
-- That the drive root of an internal disk with the usual Windows defaults passes the check of the folders above (owner TrustedInstaller or SYSTEM; signed-in users may create folders in it but not delete, rename or take it over). If it does not pass, no creation line is ever printed for a folder directly on the drive.
+- That, when a folder above the trusted folder is missing too, the line creates each of them with the same owner and access list. Seen.
+- That the drive root of an internal disk with the usual Windows defaults passes the check of the folders above (owner TrustedInstaller or SYSTEM; signed-in users may create folders in it but not delete, rename or take it over). If it does not pass, no creation line is ever printed for a folder directly on the drive. Seen.
 - That `New-Item -Path` reads `[` and `]` in a name as wildcard characters. The printed line does not use it, so the configuration accepts these characters.
-- That a file copied into the folder from an elevated window gets the Administrators group as its owner and the folder's access list, and passes the check. With User Account Control switched off, or under the built-in Administrator account, the owner may be the account itself; the check would then refuse the file, and no command is printed for that.
-- That the walk through the folder's content finishes in acceptable time for a folder of ordinary size.
-- That Defender's service can restore a file into a folder only administrators and SYSTEM can change.
+- That a file copied into the folder from an elevated window gets the Administrators group as its owner and the folder's access list, and passes the check. With User Account Control switched off, or under the built-in Administrator account, the owner may be the account itself; the check would then refuse the file, and no command is printed for that. Seen for an elevated window; not with User Account Control off.
+- That the walk through the folder's content finishes in acceptable time for a folder of ordinary size. Seen: 300 files in 2 seconds, 10,000 files in 17 seconds; the limit is 180 seconds.
+- That Defender's service can restore a file into a folder only administrators and SYSTEM can change. Seen.
 
 The command:
 
-- The text `MpCmdRun -Restore -ListAll` prints (assumed: `ThreatName = <name>`, then indented `file:<path> quarantined at <time>` lines), its language on a non-English Windows, and its encoding.
+- The text `MpCmdRun -Restore -ListAll` prints (assumed: `ThreatName = <name>`, then indented `file:<path> quarantined at <time>` lines), its language on a non-English Windows, and its encoding. Seen in English. The tool doesn't print other letters as UTF-8 (some are replaced, one was printed in the Windows code page), so any path with a letter outside plain English (ASCII) is listed as not restorable.
 - That a listed name never contains a line feed.
-- That the listing changes nothing and exits 0, also with an empty quarantine.
-- That the same entry is listed with the same path, threat name and time every time, and in the same order. The ID and the pages depend on it. If the order changes between two listings, an entry can move to another page; `--item` is not affected.
+- That the listing changes nothing and exits 0, also with an empty quarantine. Seen with entries; not with an empty quarantine.
+- That the same entry is listed with the same path, threat name and time every time, and in the same order. The ID and the pages depend on it. If the order changes between two listings, an entry can move to another page; `--item` is not affected. Seen.
 - That the tool restores the entry the second listing showed. A detection of the same path between that listing and the tool's own look is not prevented, only reported afterwards (`may_be_another_entry`, for an item of any kind with that path).
-- That `-FilePath` takes the path as listed and restores only that file.
+- That `-FilePath` takes the path as listed and restores only that file. Seen.
 - How the tool matches the path, and what it does when several entries have the same path. Wardbook refuses that case, with a wider comparison than Windows uses.
-- That the file lands directly in the `-Path` folder under its original name.
-- That exit code 0 means the file was restored, and that restoring works with tamper protection on.
-- That the entry is still listed after the restore, as Microsoft documents.
-- That Defender does not detect the restored file again inside the excluded folder.
+- That the file lands directly in the `-Path` folder under its original name. Seen.
+- That exit code 0 means the file was restored, and that restoring works with tamper protection on. Seen with it off. With it on, seen with Defender's own tool, not through `defender-restore`.
+- That the entry is still listed after the restore, as Microsoft documents. Seen.
+- That Defender does not detect the restored file again inside the excluded folder. Seen for 2 minutes.
 
 Isolated Python:
 
 - Tested on Python 3.14 only, unelevated, in a scratch folder: with `-I`, a set `__PYVENV_LAUNCHER__` makes a base `python.exe` process a `.pth` file from the folder it names; the `python.exe` of a virtual environment overwrites a value set before; and no Python has the variable in its environment once it runs. Other Python versions are not tested.
-- That the installed virtual environment reports itself as the check expects, on the Python version the installer is given: `sys.executable` is `...\venv\Scripts\python.exe`, `sys._base_executable` is the base `python.exe`, `sys.prefix` is the `venv` folder, and `pyvenv.cfg` is in it. If one of these differs, every elevated command refuses to run from the installed environment.
+- That the installed virtual environment reports itself as the check expects, on the Python version the installer is given: `sys.executable` is `...\venv\Scripts\python.exe`, `sys._base_executable` is the base `python.exe`, `sys.prefix` is the `venv` folder, and `pyvenv.cfg` is in it. If one of these differs, every elevated command refuses to run from the installed environment. Seen.
 - That the four folders pass the access check on a real installation: `...\Wardbook\venv\Scripts`, `...\Wardbook\venv`, and the base installation's folder under Program Files, each with every folder above it. Seen on one test machine, with elevated commands; other installations are not tested.
-- That no other environment variable or file changes what an isolated Python loads before Wardbook's own checks run.
+- That no other environment variable or file changes what an isolated Python loads before Wardbook's own checks run. Seen for `PYTHONPATH`, `PYTHONHOME` and `PYTHONUSERBASE`: no effect.
 
 [Configure custom exclusions](https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-configure) · [Exclusions overview](https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-exclusions-overview) · [Add-MpPreference](https://learn.microsoft.com/en-us/powershell/module/defender/add-mppreference) · [Remove-MpPreference](https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference) · [Tamper protection and exclusions](https://learn.microsoft.com/en-us/defender-endpoint/tamper-protection-antivirus-exclusions) · [Defender CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/defender-csp) · [MpCmdRun](https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus) · [Restore quarantined files](https://learn.microsoft.com/en-us/defender-endpoint/restore-quarantined-files-microsoft-defender-antivirus) · [Directory.CreateDirectory](https://learn.microsoft.com/en-us/dotnet/api/system.io.directory.createdirectory?view=netframework-4.8.1) · [New-Item](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/new-item?view=powershell-5.1)
 
@@ -560,16 +560,16 @@ If one fails, every control row is unknown with the reason, and no earlier readi
 
 ### What the panel's service can read
 
-The service reads each control's state itself. UNVERIFIED: the last column is from the code and from memory of Microsoft's documentation, except where it says "seen".
+The service reads each control's state itself. The last column says what its account got in the project's test machine (Windows 11, English); another Windows build may answer differently.
 
 | Controls | What is read | Without administrator rights |
 |---|---|---|
-| llmnr-off, autorun-off, winhttp-wpad-off, rdp-off, uac-secure-desktop, uac-admin-consent, uac-enable, powershell-script-logging | One registry value under HKLM | Expected to work |
-| lsa-protection | The registry value, and the System log's start events | Expected to work |
-| vbs-enable, hvci-enable | The registry value, and Win32_DeviceGuard | The registry value is expected to work. Win32_DeviceGuard may be refused; the row is then unknown and says what is configured |
-| smb1-server-off | The registry value, and Get-SmbServerConfiguration | Get-SmbServerConfiguration is expected to be refused; the row is then unknown and says what is configured |
-| audit-process-creation, audit-process-termination, audit-filtering-connections | AuditQuerySystemPolicy | Expected to be refused (a missing privilege): unknown |
-| The 18 ASR rules | Get-MpPreference, Get-MpComputerStatus, the policy key | Expected to work: Get-MpPreference was seen to answer the service in the test machine |
+| llmnr-off, autorun-off, winhttp-wpad-off, rdp-off, uac-secure-desktop, uac-admin-consent, uac-enable, powershell-script-logging | One registry value under HKLM | Read |
+| lsa-protection | The registry value, and the System log's start events | Read |
+| vbs-enable, hvci-enable | The registry value, and Win32_DeviceGuard | Read. If Win32_DeviceGuard is refused, the row is unknown and says what is configured |
+| smb1-server-off | The registry value, and Get-SmbServerConfiguration | Read. If Get-SmbServerConfiguration is refused, the row is unknown and says what is configured |
+| audit-process-creation, audit-process-termination, audit-filtering-connections | AuditQuerySystemPolicy | Refused: unknown |
+| The 18 ASR rules | Get-MpPreference, Get-MpComputerStatus, the policy key | Read; one of the 18 rows (asr-lsass) still showed unknown, for another reason than a refused read |
 | mp-cloud-level, mp-network-protection, mp-pua, mp-cfa | The same, and Defender's local key | As above |
 | mp-trusted-folder | Defender's exclusion list | Never: Defender shows it only to administrators |
 

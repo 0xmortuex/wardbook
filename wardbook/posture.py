@@ -307,8 +307,8 @@ def bitlocker_protection():
     """Per fixed volume, the raw System.Volume.BitLockerProtection value the Windows shell shows (Explorer's
     BitLocker column): readable by an ordinary user, no elevation, nothing changed. Encryption method and key
     protectors are not part of it. The snapshot maps the value (snapshot.BITLOCKER_SHELL).
-    UNVERIFIED for the service: whether the shell answers in session 0 for NT SERVICE\\WardbookAudit (a virtual
-    service account without a loaded user profile) has not been tried; a refusal or an empty value is shown unknown."""
+    For the service (session 0, NT SERVICE\\WardbookAudit, a virtual account without a loaded user profile) the shell
+    gave no value on the test machine; a refusal or an empty value is shown unknown."""
     mounts = fixed_volumes()
     values = shell_values(mounts, BITLOCKER_PROPERTY)
     if not isinstance(values, dict) or set(values) != set(mounts) or not all(
@@ -348,7 +348,7 @@ def account_membership(name):
     """Whether local account `name` (from the signed configuration) is in BUILTIN\\Administrators, directly or
     through a group: NetUserGetLocalGroups level 0 with LG_INCLUDE_INDIRECT on this PC, which an ordinary user may
     call. The group is matched by its well-known SID's local name. The account name itself is not returned.
-    UNVERIFIED for the service: whether NT SERVICE\\WardbookAudit may query the local SAM this way."""
+    NT SERVICE\\WardbookAudit may query the local SAM this way (seen on the test machine)."""
     if platform.system() != "Windows":
         raise Invalid("account membership is read on Windows only")
     from ctypes import wintypes as wt

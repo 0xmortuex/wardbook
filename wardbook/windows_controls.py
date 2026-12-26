@@ -99,7 +99,7 @@ class Preference:
 #   https://learn.microsoft.com/en-us/defender-endpoint/detect-block-potentially-unwanted-apps-microsoft-defender-antivirus
 # Remove-MpPreference lists a switch for each of the four but documents no resulting value:
 #   https://learn.microsoft.com/en-us/powershell/module/defender/remove-mppreference
-# UNVERIFIED until a Windows test machine runs it: that Remove-MpPreference -EnableNetworkProtection deletes the
+# Not documented (seen or still UNVERIFIED: design/windows-controls.md): that Remove-MpPreference -EnableNetworkProtection deletes the
 # documented local value and leaves the effective value at 0; that Set-MpPreference writes that local value; what
 # Get-MpPreference returns for a PUA value nobody set; that the Policy Manager value names equal the CSP node names
 # (documented only for EnableNetworkProtection); that none of the four is tamper-protected.
@@ -318,7 +318,7 @@ $rows=@(foreach($e in $events){
 #   https://learn.microsoft.com/en-us/windows/client-management/mdm/defender-csp
 #   disabling local list merging, "only lists from management policies are used":
 #   https://learn.microsoft.com/en-us/defender-endpoint/configure-local-policy-overrides-microsoft-defender-antivirus
-# UNVERIFIED until a Windows test machine runs it: the JSON EXCLUSION_SCRIPT prints (entries as a list of strings, also
+# Not documented (seen or still UNVERIFIED: design/windows-controls.md): the JSON EXCLUSION_SCRIPT prints (entries as a list of strings, also
 # for one entry and for none); what Get-MpPreference returns in ExclusionPath when the list is hidden (assumed: an
 # entry that starts with "N/A") and what a non-administrator gets; that Add-MpPreference stores the entry spelled as
 # given, that Get-MpPreference returns it so and that Remove-MpPreference with the same spelling removes it; that
@@ -333,7 +333,7 @@ $rows=@(foreach($e in $events){
 # is 1.", and that it also answers "excluded" when a parent folder is (exclusions-configure page above). MpCmdRun.exe is
 # in %ProgramFiles%\Windows Defender and, "always" the latest, in %ProgramData%\Microsoft\Windows Defender\Platform\
 # <version>: https://learn.microsoft.com/en-us/defender-endpoint/command-line-arguments-microsoft-defender-antivirus
-# UNVERIFIED: that the process exit code is 0 or 1 as that sentence reads; that the tool prints those English words on
+# Seen in English only (design/windows-controls.md): that the process exit code is 0 or 1 as that sentence reads; that the tool prints those English words on
 # every Windows language (they are required: exit code 1 is also what a tool gives that failed for another reason, so
 # "not excluded" counts only with its words, and on a Windows where the tool prints other words every answer is
 # "unknown", which ends in unconfirmed, never in a wrong record: THE FIRST THING TO TEST, in the display language of
@@ -345,7 +345,7 @@ $rows=@(foreach($e in $events){
 # after the Microsoft Defender Antivirus service starts isn't recognized as a valid exclusion target until you restart
 # Windows" (exclusions-overview page above): so a folder that a non-administrator can rename, replace or write to is
 # refused (folder_problem here, control.trusted_ready for the access rights).
-# UNVERIFIED: that GetDriveTypeW reports 3 (fixed) for an internal disk and another value for network, RAM and CD
+# Not documented (seen or still UNVERIFIED: design/windows-controls.md): that GetDriveTypeW reports 3 (fixed) for an internal disk and another value for network, RAM and CD
 # drives and for USB sticks (an external USB hard disk commonly reports 3 as well, so the drive type does not tell an
 # internal disk from one that can be unplugged; the access check applies to it all the same); that os.path.realpath
 # returns the path unchanged for a real folder and another path for a junction, a substituted drive and an 8.3 name;
@@ -370,8 +370,8 @@ CHECK_SECONDS = 60
 #   https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/new-item?view=powershell-5.1
 # The access list (SDDL): owner Administrators; nothing inherited (P); Administrators and SYSTEM full control; Users
 # read and run (0x1200a9), so a restored program can be started without elevation.
-# UNVERIFIED: that an elevated administrator may name Administrators as the owner at creation; that the folder then
-# passes the access check; that the line fails clearly in PowerShell 7, which lacks the overload. Checked here without
+# Seen on the test machine: an elevated administrator may name Administrators as the owner at creation; the folder then
+# passes the access check. UNVERIFIED: that the line fails clearly in PowerShell 7, which lacks the overload. Checked here without
 # touching a disk: Windows PowerShell 5.1 has the overload and reads the SDDL as written; a throw stops the line.
 FOLDER_SDDL = "O:BAG:BAD:PAI(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;0x1200a9;;;BU)"
 FOLDER_CREATE = ("if (Test-Path -LiteralPath '{folder}') {{ throw '{folder} exists now: do not use it' }}; "
@@ -423,23 +423,23 @@ EXCLUSION_MANUAL = (
 #   ConvertFrom-CIPolicy -XmlFilePath -BinaryFilePath: https://learn.microsoft.com/en-us/powershell/module/configci/convertfrom-cipolicy
 #   Windows 11 Pro: App Control policies are effective on all editions; its PowerShell cmdlets are unavailable only on
 #   Home; CiTool is inbox from 22H2: https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/feature-availability
-# UNVERIFIED until a Windows test machine runs it: the exact JSON CiTool prints (Policies[].PolicyID, IsSystemPolicy,
+# Not documented, seen on the test machine (design/app-control-audit.md): the exact JSON CiTool prints (Policies[].PolicyID, IsSystemPolicy,
 # IsEnforced as bool or "True"/"False", Version as the VersionEx number); that CiTool needs no keypress with -json and
 # stdin closed; that ConvertFrom-CIPolicy output is byte-identical for identical XML; that the policy is active right
-# after --update-policy with no event 3095; that removal is immediate.
+# after --update-policy (that no event 3095 comes is UNVERIFIED: it was not looked for); that removal is immediate.
 # --list-policies does NOT run unelevated on the test machine (Windows 11 build 26300.9457, 8 December 2026): from a
 # prompt at medium integrity it is refused with access denied (ACCESS_DENIED_EXIT below), so there a plan for this
 # control is made from an elevated prompt: app_policies names the cause (NeedsAdministrator) and control-plan adds
 # what to do. UNVERIFIED: whether other builds list unelevated.
 # Microsoft documents no listing field for audit versus enforced and no policy file location (citool-commands, read
-# 2026-11-30). UNVERIFIED: a PolicyOptions list of rule-option names as in the policy XML; without it the mode is
-# "unknown", never audit. UNVERIFIED: --update-policy -json prints an object with an integer OperationResult (0 success);
+# 2026-11-30). Seen there too: a PolicyOptions list of rule-option names as in the policy XML; without it the mode is
+# "unknown", never audit. Seen in effect: --update-policy -json prints an object with an integer OperationResult (0 success);
 # CiTool copies the .cip byte for byte to CiPolicies\Active\{ID}.cip, the folder the removal page names.
-# UNVERIFIED: a boolean IsSignedPolicy per listed policy; absent or not a boolean is "unknown", never unsigned. A rollback
+# Seen: a boolean IsSignedPolicy per listed policy; absent or not a boolean is "unknown", never unsigned. A rollback
 # removes a policy the listing reports as unsigned, or one whose signed state is unknown (never one listed as signed) only
 # on ledger proof: the deployed file has the SHA-256 of a binary this plan recorded (apply_binary), which rests on the
-# UNVERIFIED byte-for-byte copy. UNVERIFIED: that the text listing (CiTool -lp, no -json) has a "Policy is Signed" line.
-# UNVERIFIED: that PolicyOptions spells the names as RULE_OPTIONS does (compared ignoring case and surrounding
+# undocumented byte-for-byte copy (seen). Seen: that the text listing (CiTool -lp, no -json) has a "Policy is Signed" line.
+# Seen for wardbook's own policy: that PolicyOptions spells the names as RULE_OPTIONS does (compared ignoring case and surrounding
 # whitespace); any other name makes the mode "unknown".
 APPCONTROL = "appcontrol-audit"
 SAC = (SYSTEM + r"\CI\Policy", "VerifiedAndReputablePolicyState")  # Smart App Control: 0 off, 1 enforce, 2 evaluation
@@ -2638,8 +2638,8 @@ $found | ConvertTo-Json -Compress
 # The controls whose current state Windows shows only to administrators: in their read (the trusted folder's
 # exclusion list, the audit policy) or in the observation that decides their effect (SMB server, Device Guard). The
 # panel's service is no administrator, so the elevated control commands record these readings for it
-# (control.admin_readings, snapshot.Controls). Whether Get-SmbServerConfiguration and Win32_DeviceGuard refuse the
-# service account is UNVERIFIED (checklist row 11.33).
+# (control.admin_readings, snapshot.Controls). On the test machine Get-SmbServerConfiguration and Win32_DeviceGuard did
+# answer the service account (checklist row 11.33); another build may refuse it.
 NEEDS_ADMIN = frozenset({TRUSTED_FOLDER, *AUDIT, "smb1-server-off", "vbs-enable", "hvci-enable"})
 REFUSED_MARK = "wardbook: refused for want of administrator rights"
 

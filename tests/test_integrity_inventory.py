@@ -1,4 +1,5 @@
 import dataclasses
+import json
 import os
 from pathlib import Path
 import shutil
@@ -6,9 +7,9 @@ import subprocess
 import tempfile
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
-from wardbook import config, integrity, inventory, journal
+from wardbook import config, integrity, inventory, journal, windows_controls
 from wardbook.codec import Invalid, canonical, parse, sha
 
 BASE = Path(__file__).resolve().parents[1]
@@ -347,23 +348,41 @@ class InventoryReadersTest(unittest.TestCase):
     def test_appx_packages_builds_unique_keys(self):
         rows = (b'[{"PackageFamilyName":"Fam_1","ResourceId":"","Name":"App","Version":"1.2.3.4","Architecture":9},'
                 b'{"PackageFamilyName":"Fam_1","ResourceId":"fr","Name":"App","Version":"1.2.3.4","Architecture":9}]')
-        with patch.dict(os.environ, {"SystemRoot": r"C:\Windows"}), \
-             patch("wardbook.inventory.subprocess.run", return_value=subprocess.CompletedProcess([], 0, rows, b"")):
+        with patch("wardbook.inventory.powershell", return_value=json.loads(rows)):
             entries = inventory.appx_packages()
         self.assertEqual({"Fam_1/9/", "Fam_1/9/fr"}, set(entries))
         self.assertEqual({"package": "App", "version": "1.2.3.4"}, entries["Fam_1/9/"])
 
+    def test_appx_versions_of_one_framework_side_by_side_are_one_entry(self):
+        def row(version, name="Runtime"):
+            return {"PackageFamilyName": "Runtime_1", "ResourceId": "", "Name": name, "Version": version, "Architecture": 9}
+        with patch("wardbook.inventory.powershell", return_value=[row("14.0.10.0"), row("14.0.9.0")]):
+            entries = inventory.validate_entries(inventory.appx_packages())
+        self.assertEqual({"Runtime_1/9/": {"package": "Runtime", "version": "14.0.9.0, 14.0.10.0"}}, entries)
+        with patch("wardbook.inventory.powershell", return_value=[row("14.0.10.0"), row("14.0.9.0", "Other")]):
+            with self.assertRaisesRegex(Invalid, "ambiguous"):
+                inventory.appx_packages()
+
+    def test_appx_reader_starts_powershell_from_the_system_folder_without_the_callers_module_path(self):
+        run = MagicMock(return_value=types.SimpleNamespace(returncode=0, stdout=b"[]", stderr=b""))
+        with patch.object(windows_controls, "system_dir", lambda: Path("S:/Win/System32")), \
+             patch.object(windows_controls, "windows_dir", lambda: Path("S:/Win")), \
+             patch.object(windows_controls.subprocess, "run", run), \
+             patch.dict(os.environ, {"SystemRoot": r"U:\planted", "PSModulePath": r"U:\planted"}):
+            self.assertEqual({}, inventory.appx_packages())
+        modules = Path("S:/Win/System32/WindowsPowerShell/v1.0")
+        self.assertEqual(modules / "powershell.exe", run.call_args.args[0][0])
+        self.assertEqual(str(modules / "Modules"), run.call_args.kwargs["env"]["PSModulePath"])
+        self.assertNotIn("planted", str(run.call_args))
+
     def test_appx_ambiguous_registration_is_rejected(self):
-        row = b'{"PackageFamilyName":"F","ResourceId":null,"Name":"A","Version":"1","Architecture":9}'
-        with patch.dict(os.environ, {"SystemRoot": r"C:\Windows"}), \
-             patch("wardbook.inventory.subprocess.run",
-                   return_value=subprocess.CompletedProcess([], 0, b"[" + row + b"," + row + b"]", b"")):
+        row = {"PackageFamilyName": "F", "ResourceId": None, "Name": "A", "Version": "1", "Architecture": 9}
+        with patch("wardbook.inventory.powershell", return_value=[row, row]):
             with self.assertRaisesRegex(Invalid, "ambiguous"):
                 inventory.appx_packages()
 
     def test_appx_powershell_failure_propagates(self):
-        with patch.dict(os.environ, {"SystemRoot": r"C:\Windows"}), \
-             patch("wardbook.inventory.subprocess.run", side_effect=subprocess.TimeoutExpired("powershell", 90)):
+        with patch("wardbook.inventory.powershell", side_effect=subprocess.TimeoutExpired("powershell", 180)):
             with self.assertRaises(subprocess.SubprocessError):
                 inventory.appx_packages()
 

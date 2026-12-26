@@ -1793,5 +1793,41 @@ class RemoveDataPreflight(unittest.TestCase):
                       ".EnumerateFileSystemInfos()) { $entry.Name }\n}\n", text)
 
 
+OUTSIDE_CASES = EXTRACT + r"""
+Set-StrictMode -Version Latest
+$removed = @('C:\Program Files\Wardbook', 'C:\ProgramData\WardbookPanel')
+function Case([string]$Title, [string[]]$Current) {
+    Write-Host ('== ' + $Title)
+    try { Assert-OutsideRemovedFolders $Current $removed; Write-Host 'ok' } catch { Write-Host $_.Exception.Message } }
+Case 'elsewhere' @('C:\', 'C:\Windows\System32')
+Case 'a folder whose name only starts the same' @('C:\Program Files\WardbookRelease\')
+Case 'the parent' @('C:\Program Files')
+Case 'the code folder' @('C:\Program Files\Wardbook')
+Case 'below it, in another case' @('C:\', 'c:\PROGRAM FILES\wardbook\scripts\')
+Case 'the panel folder' @('C:\ProgramData\WardbookPanel')
+"""
+
+
+@unittest.skipUnless(os.name == "nt", "Windows PowerShell 5.1 is only available on Windows")
+class UninstallFromInside(unittest.TestCase):
+    def test_a_start_from_inside_a_folder_the_run_removes_is_refused(self):
+        found = cases(run_cases("Uninstall-Wardbook.ps1", OUTSIDE_CASES, "Test-Same,Test-Inside,Assert-OutsideRemovedFolders", "ServiceName"))
+        for title in ("elsewhere", "a folder whose name only starts the same", "the parent"):
+            self.assertEqual(found[title], ["ok"], title)
+        for title, place, folder in (("the code folder", "C:\\Program Files\\Wardbook", "C:\\Program Files\\Wardbook"),
+                                     ("below it, in another case", "c:\\PROGRAM FILES\\wardbook\\scripts\\", "C:\\Program Files\\Wardbook"),
+                                     ("the panel folder", "C:\\ProgramData\\WardbookPanel", "C:\\ProgramData\\WardbookPanel")):
+            text = " ".join(found[title])
+            self.assertTrue(text.startswith(f"Refusing: this console is in {place}, and this run removes {folder}. "), text)
+
+    def test_the_check_runs_with_both_folders_before_anything_is_changed(self):
+        text = (WINDOWS / "Uninstall-Wardbook.ps1").read_text(encoding="utf-8")
+        call = ("\nAssert-OutsideRemovedFolders @([Environment]::CurrentDirectory, (Get-Location -PSProvider FileSystem).ProviderPath) "
+                "$removedFolders\n")
+        self.assertEqual(text.count(call), 1)
+        self.assertLess(text.index(call), text.index("\nWrite-Step 'Will remove:'"))
+        self.assertIn("\n$removedFolders = @($CodeRoot) + @($panel + $(if ($RemoveData) { $data }) | ", text)
+
+
 if __name__ == "__main__":
     unittest.main()

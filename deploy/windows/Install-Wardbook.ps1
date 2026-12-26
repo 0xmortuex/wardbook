@@ -256,7 +256,7 @@ $Rules = @{
     # Seen on the test machine (Windows 11 build 26300.9457, 8 December 2026): with the entry of $EarlierRootAce
     # removed the folder read D:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA); the service was stopped and started, ran 90 s
     # with a current heartbeat, wrote status.tmp about every 10 s and new journal records; with the entry put back
-    # it ran the same. UNVERIFIED (stage 11): a start by Windows at boot, a rotation of the journal segment, and a
+    # it ran the same, and so did a start by Windows at boot. UNVERIFIED: a rotation of the journal segment, and a
     # machine whose policy takes that privilege away from services (there the service could not pass this folder).
     DataRoot  = @((New-Ace $SidSystem $Full $Tree), (New-Ace $SidAdmins $Full $Tree))
     # Configuration: private; the service reads it and cannot change it.
@@ -302,10 +302,10 @@ function Write-Step([string]$Text) { Write-Host "[wardbook] $Text" }
 # is not registered.
 # Verified on that test machine, in Windows PowerShell 5.1 under strict mode, for the reading lines of this function
 # (bind, Members, ADsPath, objectSid; the texts of its two errors were changed since): it listed a member without a
-# name by its SID, beside the registered service's SID. UNVERIFIED (stage 11): a Windows in another language (row 13),
-# and a member that is a domain or a Microsoft account (row 11). A member whose SID cannot be read is an error here,
-# never skipped, and the message says where the owner sees the group's members; that Computer Management shows a
-# member of that kind is UNVERIFIED too (row 11).
+# name by its SID, beside the registered service's SID. It also ran on a German Windows 11. UNVERIFIED (row 11.21): a
+# member that is a domain or a Microsoft account. A member whose SID cannot be read is an error here, never skipped,
+# and the message says where the owner sees the group's members; that Computer Management shows a member of that kind
+# is UNVERIFIED too.
 function Get-GroupMemberSids([string]$GroupSid) {
     $account = (New-Object Security.Principal.SecurityIdentifier -ArgumentList $GroupSid).Translate([Security.Principal.NTAccount]).Value
     $short = $account.Substring($account.IndexOf([char]92) + 1)
@@ -488,8 +488,8 @@ function Set-FolderAccess([string]$Path, [object]$Security) { [IO.Directory]::Se
 # The service is not stopped for it: it does not use the entry (see DataRoot in $Rules).
 # A run that stops between the write and the read-back leaves the folder without the entry; the next run finds the
 # folder as the rule wants it and has nothing to remove.
-# UNVERIFIED on a real folder (stage 11, the upgrade row): the write itself, and that it leaves owner and protection
-# as they were. The read-back refuses if it did not.
+# Seen on the test machine (row 11.26): the entry is gone after an upgrade, and owner, protection and the other
+# entries are as they were. The read-back refuses if they are not.
 function Remove-EarlierRootEntry {
     if (-not $PSCmdlet.ShouldProcess($DataRoot, "Remove $EarlierRootEntry")) {
         if (-not $Preview) { Write-Step "The data folder $DataRoot keeps $EarlierRootEntry (declined). The service does not use it. The next run of this installer removes it, asking first only under -Confirm." }
@@ -1253,8 +1253,8 @@ function Add-LogReaderMembership {
 # Not a member in a real run (the membership was declined): nothing is switched and the note stays;
 # Add-LogReaderMembership said what that leaves. The uninstaller removes the note with the registration.
 # Win32_Service gives the start type as Auto, Manual or Disabled (URL above); Set-Service takes Automatic.
-# UNVERIFIED on real Windows (stage 11, row 11): the read-back value after Set-Service, and that a registration made
-# with StartMode Manual reads back as Manual.
+# Seen on the test machine (rows 11.21, 11.22) and on a German Windows 11: a registration made with StartMode Manual reads
+# back as Manual, and after Set-Service it reads back as Auto.
 function Set-AutomaticStart {
     if (-not $Preview -and -not $script:LogReaderMember) { return }
     $ask = 'Set the start type from Manual to Automatic, after the membership in Event Log Readers and before any start: Windows then starts the service at every restart'

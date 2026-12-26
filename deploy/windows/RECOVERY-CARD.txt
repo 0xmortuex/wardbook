@@ -22,9 +22,10 @@ Microsoft page named beside it by its letter (the pages are listed in
 section 7, as read in December 2026). The wardbook project has run NONE
 of them: not the Windows Recovery Environment step, not the registry
 steps by hand, not the opt-out tool. Wardbook's own rollback (section 3)
-is covered by the project's automated tests, which use stand-ins for
-Windows; this card claims no more than that for it. Nothing on this
-card is a promise that a step works on your PC.
+has been run for both settings in the project's Windows test machine: it
+put the earlier value back, and that held after the next restart. A test
+machine has other drivers than your PC, and it always started. Nothing
+on this card is a promise that a step works on your PC.
 
 Where Microsoft's page leaves a question open, this card says so and
 does not fill the gap with a step of its own.
@@ -67,18 +68,22 @@ rare cases may result in a boot failure (blue screen)."
 ======================================================================
 
 This is the way back to prefer. Run it the way you ran control-apply,
-from an elevated console:
+from an elevated Windows PowerShell:
 
-    python -I -B -m wardbook control-rollback <plan.json>
+    & "C:\Program Files\Wardbook\venv\Scripts\python.exe" -I -B
+        -m wardbook control-rollback <plan.json>
         --approve <digest> --signers <allowed_signers>
 
-(one line; <digest> is the SHA-256 of the plan file that you approved)
+(one line, with the & at the start; <digest> is the SHA-256 of the plan
+file that you approved. C:\Program Files\Wardbook is where the installer
+puts wardbook; if you chose another folder, use that one.)
 
 Then choose Restart, not Shut down: both protections are read by
 Windows when it starts, so the rollback takes effect at the next full
 start. After the restart:
 
-    python -I -B -m wardbook control-observe <plan.json>
+    & "C:\Program Files\Wardbook\venv\Scripts\python.exe" -I -B
+        -m wardbook control-observe <plan.json>
         --approve <digest> --signers <allowed_signers> --phase rollback
 
 If the rollback refuses, read its message: it does not guess. The

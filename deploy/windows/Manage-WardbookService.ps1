@@ -216,8 +216,8 @@ function Assert-ServiceInputs {
 $logReadersSid = 'S-1-5-32-573'
 # The SIDs of a local group's members, as in Install-Wardbook.ps1 (the reasons for ADSI are given there): the group is
 # given by SID and Windows is asked for its localized name. Verified on the test machine (Windows 11 build 26300.9457)
-# for a member without a name and for the registered service; UNVERIFIED (stage 11, rows 11 and 13): a Windows in
-# another language, and a member that is a domain or a Microsoft account.
+# for a member without a name and for the registered service, and on a German Windows 11 for the registered service;
+# UNVERIFIED (row 11.21): a member that is a domain or a Microsoft account.
 function Get-GroupMemberSids([string]$GroupSid) {
     $account = (New-Object Security.Principal.SecurityIdentifier -ArgumentList $GroupSid).Translate([Security.Principal.NTAccount]).Value
     $short = $account.Substring($account.IndexOf([char]92) + 1)
